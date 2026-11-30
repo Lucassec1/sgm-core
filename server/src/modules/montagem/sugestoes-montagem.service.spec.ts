@@ -52,6 +52,45 @@ describe('SugestoesMontagemService', () => {
   });
 
   describe('candidatosJovens — R5', () => {
+    it('ficha sem número do encontro conta como anterior ao I (fim da fila)', async () => {
+      prisma.montagem.findUnique.mockResolvedValue({
+        id: MONTAGEM_ID,
+        paroquiaId: PAROQUIA_ID,
+        numeroEncontro: 6,
+        vagas: [],
+      });
+      prisma.ficha.findMany.mockResolvedValue([
+        { id: 'f-encontro-5', numeroEncontro: 5 },
+        { id: 'f-sem-encontro', numeroEncontro: null },
+        { id: 'f-encontro-3', numeroEncontro: 3 },
+      ]);
+
+      const candidatos = await service.candidatosJovens(MONTAGEM_ID, PAROQUIA_ID);
+
+      expect(candidatos.map((c) => c.id)).toEqual([
+        'f-encontro-5',
+        'f-encontro-3',
+        'f-sem-encontro',
+      ]);
+    });
+
+    it('no I encontro, ficha sem número tem a prioridade de anterior', async () => {
+      prisma.montagem.findUnique.mockResolvedValue({
+        id: MONTAGEM_ID,
+        paroquiaId: PAROQUIA_ID,
+        numeroEncontro: 1,
+        vagas: [],
+      });
+      prisma.ficha.findMany.mockResolvedValue([
+        { id: 'f-encontro-9', numeroEncontro: 9 },
+        { id: 'f-sem-encontro', numeroEncontro: null },
+      ]);
+
+      const candidatos = await service.candidatosJovens(MONTAGEM_ID, PAROQUIA_ID);
+
+      expect(candidatos.map((c) => c.id)).toEqual(['f-sem-encontro', 'f-encontro-9']);
+    });
+
     it('prioriza o encontro imediatamente anterior e ordena os demais de forma decrescente', async () => {
       prisma.montagem.findUnique.mockResolvedValue({
         id: MONTAGEM_ID,
