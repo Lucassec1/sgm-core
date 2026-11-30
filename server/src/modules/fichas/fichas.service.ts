@@ -12,6 +12,7 @@ import {
 import { CreateFichaDto } from './dto/create-ficha.dto';
 import { UpdateFichaDto } from './dto/update-ficha.dto';
 import { QueryFichasDto } from './dto/query-fichas.dto';
+import { CreateServicoExternoDto } from './dto/create-servico-externo.dto';
 import { toCsv } from '../../common/export/csv.util';
 
 // Prefixo da chave no S3 (ver common/uploads/foto-storage.ts) — cada tipo de ficha no seu.
@@ -227,5 +228,43 @@ export class FichasService {
       ...a,
       outraParoquia: a.vagaMontagem.montagem.paroquiaId !== paroquiaId,
     }));
+  }
+
+  // Serviço em outra paróquia (fora do sistema) — entra no histórico e conta pra R2/R3. O
+  // isolamento (R7) vem da ficha: `findOne(fichaId, paroquiaId)` antes de qualquer operação.
+  async listarServicosExternos(fichaId: string, paroquiaId: string) {
+    await this.findOne(fichaId, paroquiaId);
+    return this.prisma.servicoExterno.findMany({
+      where: { fichaId },
+      include: { equipe: { select: { id: true, nome: true, slug: true } } },
+      orderBy: { numeroEncontro: 'desc' },
+    });
+  }
+
+  async criarServicoExterno(fichaId: string, dto: CreateServicoExternoDto, paroquiaId: string) {
+    await this.findOne(fichaId, paroquiaId);
+    const equipe = await this.prisma.equipe.findUnique({ where: { id: dto.equipeId } });
+    if (!equipe) {
+      throw new BadRequestException(`Equipe ${dto.equipeId} não encontrada`);
+    }
+    return this.prisma.servicoExterno.create({
+      data: {
+        fichaId,
+        paroquiaNome: dto.paroquiaNome,
+        numeroEncontro: dto.numeroEncontro,
+        equipeId: dto.equipeId,
+        coordenou: dto.coordenou ?? false,
+      },
+      include: { equipe: { select: { id: true, nome: true, slug: true } } },
+    });
+  }
+
+  async removerServicoExterno(fichaId: string, servicoId: string, paroquiaId: string) {
+    await this.findOne(fichaId, paroquiaId);
+    const servico = await this.prisma.servicoExterno.findUnique({ where: { id: servicoId } });
+    if (!servico || servico.fichaId !== fichaId) {
+      throw new NotFoundException(`Serviço ${servicoId} não encontrado`);
+    }
+    await this.prisma.servicoExterno.delete({ where: { id: servicoId } });
   }
 }
