@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, type ListFichasParams } from '../api-client';
-import type { Ficha } from '../types';
+import type { Ficha, NovoServicoExterno } from '../types';
 
 export function useFichas(params: ListFichasParams, options?: { enabled?: boolean }) {
   return useQuery({
@@ -72,5 +72,31 @@ export function useRemoverFotoFicha(id: string) {
       queryClient.invalidateQueries({ queryKey: ['fichas'] });
       queryClient.invalidateQueries({ queryKey: ['fichas', id] });
     },
+  });
+}
+
+// Serviço em outra paróquia (fora do sistema) — entra no histórico da ficha e conta pra R2/R3.
+export function useServicosExternos(fichaId: string) {
+  return useQuery({
+    queryKey: ['fichas', fichaId, 'servicos-externos'],
+    queryFn: () => apiClient.listarServicosExternos(fichaId),
+  });
+}
+
+export function useCriarServicoExterno(fichaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: NovoServicoExterno) => apiClient.criarServicoExterno(fichaId, data),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['fichas', fichaId, 'servicos-externos'] }),
+  });
+}
+
+export function useRemoverServicoExterno(fichaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (servicoId: string) => apiClient.removerServicoExterno(fichaId, servicoId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['fichas', fichaId, 'servicos-externos'] }),
   });
 }

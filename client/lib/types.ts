@@ -216,6 +216,24 @@ export interface HistoricoEquipeItem {
   outraParoquia?: boolean;
 }
 
+// Serviço numa equipe de encontro de outra paróquia, fora do sistema — conta pra R2/R3.
+export interface ServicoExternoItem {
+  id: string;
+  fichaId: string;
+  paroquiaNome: string;
+  numeroEncontro: number;
+  coordenou: boolean;
+  createdAt: string;
+  equipe: { id: string; nome: string; slug: string };
+}
+
+export interface NovoServicoExterno {
+  paroquiaNome: string;
+  numeroEncontro: number;
+  equipeId: string;
+  coordenou: boolean;
+}
+
 // Painel "como foi esse encontro" (docs/historico/propostas.md, proposta #2) — agregado a partir do
 // LogAtividade e das Alocacoes, sem schema novo.
 export interface ResumoMontagem {

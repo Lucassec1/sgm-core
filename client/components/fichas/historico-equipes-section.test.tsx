@@ -1,10 +1,31 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/hooks/use-fichas', () => ({ useHistoricoEquipes: vi.fn() }));
+const remover = vi.fn();
+vi.mock('@/lib/hooks/use-fichas', () => ({
+  useHistoricoEquipes: vi.fn(),
+  useServicosExternos: () => ({
+    data: [
+      {
+        id: 's1',
+        fichaId: 'f1',
+        paroquiaNome: 'PSCJ',
+        numeroEncontro: 17,
+        coordenou: false,
+        equipe: { id: 'e', nome: 'Equipe da Animação', slug: 'animacao' },
+      },
+    ],
+    isLoading: false,
+  }),
+  useRemoverServicoExterno: () => ({ mutateAsync: remover, isPending: false }),
+  useCriarServicoExterno: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock('@/lib/hooks/use-montagens', () => ({ useEquipes: () => ({ data: [] }) }));
 vi.mock('@/lib/hooks/use-fichas-casais', () => ({ useHistoricoEquipesCasal: vi.fn() }));
 
 import { HistoricoEquipesLista } from './historico-equipes-section';
+import { ServicosExternosSection } from './servicos-externos-section';
 
 const item = (id: string, outraParoquia: boolean) => ({
   id,
@@ -32,5 +53,28 @@ describe('HistoricoEquipesLista', () => {
       />,
     );
     expect(screen.getAllByText('Paróquia Nova')).toHaveLength(1);
+  });
+});
+
+describe('ServicosExternosSection', () => {
+  it('mostra o serviço em outra paróquia com equipe, encontro e paróquia', () => {
+    render(<ServicosExternosSection fichaId="f1" />);
+    expect(screen.getByText('Equipe da Animação')).toBeInTheDocument();
+    expect(screen.getByText(/17º Encontro/)).toBeInTheDocument();
+    expect(screen.getByText(/PSCJ/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar serviço em outra paróquia' }),
+    ).toBeInTheDocument();
+  });
+
+  it('remove só depois de confirmar', async () => {
+    const user = userEvent.setup();
+    render(<ServicosExternosSection fichaId="f1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Remover Equipe da Animação' }));
+    expect(remover).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Sim, remover' }));
+
+    expect(remover).toHaveBeenCalledWith('s1');
   });
 });
