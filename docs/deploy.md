@@ -156,6 +156,20 @@ senha no primeiro acesso). Contas de paróquia antigas, com login que não é e-
 continuam entrando com a senha atual — mas o Conselho deve trocar o login pelo e-mail da paróquia
 ("Trocar e-mail") pra ela conseguir recuperar a senha sozinha. A tela do Conselho marca essas contas.
 
+### Importar fichas de jovens de uma planilha
+
+Carga inicial de uma paróquia já cadastrada (ex.: Basílica, 30/11/2026). De dentro de `/server`,
+com a `DATABASE_URL` de produção. Rode **primeiro sem `--gravar`** (só mostra a prévia):
+
+```bash
+npm run prisma:import-fichas -- --arquivo planilha.csv --login-paroquia email@paroquia \
+  --sexos M,F,... --ano-provisorio 2000 --paroquia-servico PSCJ --encontro-servico 17 [--gravar]
+```
+
+Colunas: `tipo,nome,email,endereco,nascimento (dd/mm),telefone,servico_xvii_pscj`. `--sexos` segue a
+ordem das linhas. Pula nome que já existe na paróquia e grava tudo numa transação; o serviço da
+planilha vira "serviço em outra paróquia" na ficha. **Nunca** use o `prisma:seed` em produção.
+
 ## 7. Limites do plano gratuito — o que confirmar nos painéis
 
 Esses itens dependem do plano contratado e mudam com o tempo; **confira nos painéis** em vez de confiar

@@ -106,7 +106,7 @@ export interface OpcoesFicha {
 // Dados da Ficha (sem paroquiaId). Número do encontro e cor do círculo ficam de fora — a planilha
 // não traz (campos opcionais por enquanto).
 export function montarFicha(linha: LinhaCsv, opcoes: OpcoesFicha) {
-  const { casou: _casou, ...endereco } = parseEndereco(linha.endereco ?? '');
+  const { logradouro, numero, bairro, cidade, estado } = parseEndereco(linha.endereco ?? '');
   const origem =
     normalizar(linha.tipo ?? '') === 'sementeira'
       ? `Sementeira — vivenciou na ${opcoes.paroquiaServico}.`
@@ -117,7 +117,11 @@ export function montarFicha(linha: LinhaCsv, opcoes: OpcoesFicha) {
     dataNascimento: parseNascimento(linha.nascimento ?? '', opcoes.anoProvisorio),
     telefone: linha.telefone,
     email: linha.email || null,
-    ...endereco,
+    logradouro,
+    numero,
+    bairro,
+    cidade,
+    estado,
     observacoes: `${origem} Ano de nascimento provisório (importação ${opcoes.dataImportacao}).`,
   };
 }

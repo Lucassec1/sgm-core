@@ -33,8 +33,15 @@ Além dos dados cadastrais:
 
 - Número do encontro que o jovem vivenciou (ex.: V Encontro)
 - Cor do círculo — atribuída manualmente pela equipe dirigente antes do encontro, armazenada em todos os encontros (paleta fixa — ver `design-system.md`)
+- **Provisório (30/11/2026):** número do encontro e cor do círculo estão **opcionais** enquanto as
+  paróquias validam quais campos a ficha mantém. Vazio aparece como "—"; na R5, ficha sem número
+  conta como anterior ao I encontro. Depois da decisão, voltam a ser obrigatórios (completando os
+  dados antes) ou saem da ficha.
 - Na montagem, jovens do encontro imediatamente anterior têm destaque visual (indicativo colorido + nome da cor antes do nome). Encontros anteriores a esse não exibem indicativo
 - Histórico de equipes em que serviu, com nº do encontro correspondente
+- Serviço em outra paróquia (fora do sistema — ex.: jovem transferido): paróquia, nº do encontro,
+  equipe e se coordenou, cadastrado à mão no histórico da ficha. Conta pra R2 e R3 como um serviço
+  no sistema
 - Avaliação por equipe servida: pode coordenar essa equipe? (sim/não), observações, pode palestrar? (sim/não)
 - Situação da ficha: Ativa ou Inativa (inativa não aparece em sugestões de montagem) — motivo da desativação registrado em texto livre
 
