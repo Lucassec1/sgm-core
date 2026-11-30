@@ -26,8 +26,13 @@ export function IdentificacaoSection({
     register,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, defaultValues },
   } = useFormContext<FichaFormValues>();
+  // Encontro e cor são opcionais por enquanto: na edição, quem ficou sem eles ainda pode
+  // completar (o resto da identificação continua travado).
+  const encontroBloqueado = bloqueado && defaultValues?.numeroEncontro != null;
+  const corBloqueada = bloqueado && defaultValues?.corCirculo != null;
+  const SEM_COR = 'nao-informado';
   // Implantação: a madrinha marca quem é jovem da afilhada que vivenciou aqui (Sementeira). Fica
   // editável mesmo numa ficha já criada — as fichas da sementeira costumam já existir.
   const { data: implantacoes } = useMinhasImplantacoes();
@@ -132,17 +137,11 @@ export function IdentificacaoSection({
           )}
         </div>
         <div>
-          <Label
-            htmlFor="numeroEncontro"
-            className="after:ml-0.5 after:text-muted-foreground after:content-['*']"
-          >
-            Nº do encontro
-          </Label>
+          <Label htmlFor="numeroEncontro">Nº do encontro</Label>
           <Input
-            aria-required="true"
             id="numeroEncontro"
             type="number"
-            disabled={bloqueado}
+            disabled={encontroBloqueado}
             {...register('numeroEncontro')}
           />
           {errors.numeroEncontro && (
@@ -152,18 +151,19 @@ export function IdentificacaoSection({
           )}
         </div>
         <div>
-          <Label className="after:ml-0.5 after:text-muted-foreground after:content-['*']">
-            Cor do círculo
-          </Label>
+          <Label>Cor do círculo</Label>
           <Select
-            value={watch('corCirculo')}
-            onValueChange={(v) => setValue('corCirculo', v as FichaFormValues['corCirculo'])}
-            disabled={bloqueado}
+            value={watch('corCirculo') ?? SEM_COR}
+            onValueChange={(v) =>
+              setValue('corCirculo', v === SEM_COR ? null : (v as FichaFormValues['corCirculo']))
+            }
+            disabled={corBloqueada}
           >
             <SelectTrigger>
               <SelectValue placeholder="Selecione…" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={SEM_COR}>Não informado</SelectItem>
               {CORES_CIRCULO.map((cor) => (
                 <SelectItem key={cor.value} value={cor.value}>
                   {cor.label}

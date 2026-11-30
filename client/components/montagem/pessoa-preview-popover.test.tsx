@@ -96,6 +96,22 @@ describe('PessoaPreviewPopover', () => {
     expect(screen.getByText('Pode coordenar: Cozinha')).toBeInTheDocument();
   });
 
+  it('mostra "—" quando a ficha não tem número do encontro', async () => {
+    vi.mocked(useHistoricoEquipes).mockReturnValue({ data: [] } as unknown as ReturnType<
+      typeof useHistoricoEquipes
+    >);
+    const user = userEvent.setup();
+    render(
+      <PessoaPreviewPopover ficha={{ ...ficha, numeroEncontro: null } as unknown as Ficha}>
+        Maria Souza
+      </PessoaPreviewPopover>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Maria Souza' }));
+
+    expect(await screen.findByText('Encontro —')).toBeInTheDocument();
+  });
+
   it('avisa quando a pessoa ainda não serviu', async () => {
     vi.mocked(useHistoricoEquipes).mockReturnValue({ data: [] } as unknown as ReturnType<
       typeof useHistoricoEquipes

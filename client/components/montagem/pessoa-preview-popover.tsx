@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CirculoBadge } from '@/components/fichas/circulo-badge';
 import { useHistoricoEquipes } from '@/lib/hooks/use-fichas';
 import { useHistoricoEquipesCasal } from '@/lib/hooks/use-fichas-casais';
-import { fotoSrc, iniciais } from '@/lib/utils';
+import { encontroLabel, fotoSrc, iniciais } from '@/lib/utils';
 import type { Ficha, FichaCasal, HistoricoEquipeItem } from '@/lib/types';
 
 export interface ResumoHistorico {
@@ -131,7 +131,7 @@ export function PessoaPreviewPopover({
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <CirculoBadge cor={ficha.corCirculo} />
-              <span>{ficha.numeroEncontro}º Encontro</span>
+              <span>{encontroLabel(ficha.numeroEncontro)}</span>
             </div>
             <HistoricoFicha fichaId={ficha.id} />
             <Link href={`/fichas/${ficha.id}`} className="text-xs text-primary hover:underline">

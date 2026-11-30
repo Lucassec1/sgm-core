@@ -36,8 +36,9 @@ export interface Ficha {
   telefoneConvidante?: string | null;
   enderecoConvidante?: string | null;
   observacoes?: string | null;
-  numeroEncontro: number;
-  corCirculo: CorCirculo;
+  // Opcionais por enquanto (design de 30/11/2026).
+  numeroEncontro: number | null;
+  corCirculo: CorCirculo | null;
   situacao: SituacaoFicha;
   motivoDesativacao?: string | null;
   createdAt: string;

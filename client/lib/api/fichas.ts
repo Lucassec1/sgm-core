@@ -4,6 +4,7 @@ import { API_URL, ApiError, buildQuery, request } from './request';
 export interface ListFichasParams {
   nome?: string;
   numeroEncontro?: number;
+  semEncontro?: boolean;
   situacao?: string;
   page?: number;
   pageSize?: number;

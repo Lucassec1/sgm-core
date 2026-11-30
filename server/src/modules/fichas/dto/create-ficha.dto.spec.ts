@@ -33,7 +33,7 @@ describe('CreateFichaDto', () => {
   });
 
   it('continua exigindo sexo e data de nascimento', async () => {
-    const { sexo: _s, dataNascimento: _d, ...semObrigatorios } = base;
+    const semObrigatorios = { ...base, sexo: undefined, dataNascimento: undefined };
     expect(await erros(CreateFichaDto, semObrigatorios)).toEqual(['sexo', 'dataNascimento']);
   });
 });

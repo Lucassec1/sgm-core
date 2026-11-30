@@ -10,7 +10,7 @@ function getTextColor(hex: string) {
   return luminance > 0.6 ? '#18181b' : '#ffffff';
 }
 
-export function CirculoBadge({ cor }: { cor: CorCirculo }) {
+export function CirculoBadge({ cor }: { cor: CorCirculo | null | undefined }) {
   const info = CORES_CIRCULO.find((c) => c.value === cor);
   if (!info) return null;
 
