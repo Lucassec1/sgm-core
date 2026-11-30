@@ -69,12 +69,15 @@ export class CreateFichaDto {
 
   @IsOptional() @IsString() observacoes?: string;
 
+  // Opcionais por enquanto (design de 30/11/2026); null limpa no update.
+  @ValidateIf((_, v) => v !== null && v !== undefined)
   @IsInt()
   @Min(1)
-  numeroEncontro!: number;
+  numeroEncontro?: number | null;
 
+  @ValidateIf((_, v) => v !== null && v !== undefined)
   @IsEnum(CorCirculo)
-  corCirculo!: CorCirculo;
+  corCirculo?: CorCirculo | null;
 
   @IsOptional() @IsEnum(SituacaoFicha) situacao?: SituacaoFicha;
   @IsOptional() @IsString() motivoDesativacao?: string;

@@ -42,12 +42,13 @@ export class FichasService {
   }
 
   async findAll(query: QueryFichasDto, paroquiaId: string) {
-    const { nome, numeroEncontro, situacao, page = 1, pageSize = 20 } = query;
+    const { nome, numeroEncontro, semEncontro, situacao, page = 1, pageSize = 20 } = query;
 
     const where = {
       paroquiaId,
       ...(nome && { nomeCompleto: { contains: nome, mode: 'insensitive' as const } }),
       ...(numeroEncontro && { numeroEncontro }),
+      ...(semEncontro && { numeroEncontro: null }),
       ...(situacao && { situacao }),
     };
 
@@ -67,12 +68,12 @@ export class FichasService {
 
   async listNumerosEncontro(paroquiaId: string) {
     const rows = await this.prisma.ficha.findMany({
-      where: { paroquiaId },
+      where: { paroquiaId, numeroEncontro: { not: null } },
       distinct: ['numeroEncontro'],
       select: { numeroEncontro: true },
       orderBy: { numeroEncontro: 'desc' },
     });
-    return rows.map((r) => r.numeroEncontro);
+    return rows.map((r) => r.numeroEncontro as number);
   }
 
   // Exportação simples (docs/producao.md, item 4) — CSV com todas as fichas da paróquia,

@@ -186,6 +186,14 @@ describe('FichasService — upload de foto', () => {
       );
     });
 
+    it('com semEncontro filtra as fichas sem número do encontro', async () => {
+      await service.findAll({ semEncontro: true } as any, PAROQUIA_ID);
+
+      expect(prisma.ficha.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { paroquiaId: PAROQUIA_ID, numeroEncontro: null } }),
+      );
+    });
+
     it('pagina com page/pageSize default e devolve o total', async () => {
       prisma.ficha.count.mockResolvedValue(42);
       const resultado = await service.findAll({} as any, PAROQUIA_ID);
@@ -203,7 +211,8 @@ describe('FichasService — upload de foto', () => {
       await expect(service.listNumerosEncontro(PAROQUIA_ID)).resolves.toEqual([5, 3]);
       expect(prisma.ficha.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { paroquiaId: PAROQUIA_ID },
+          // ficha sem número do encontro não vira um `null` no filtro
+          where: { paroquiaId: PAROQUIA_ID, numeroEncontro: { not: null } },
           distinct: ['numeroEncontro'],
         }),
       );
@@ -234,6 +243,27 @@ describe('FichasService — upload de foto', () => {
       );
       expect(csv).toContain('Fulano');
       expect(csv).toContain('Sim');
+    });
+
+    it('deixa em branco número do encontro e cor do círculo não informados', async () => {
+      prisma.ficha.findMany.mockResolvedValue([
+        {
+          nomeCompleto: 'Fulano',
+          sexo: 'RAPAZ',
+          dataNascimento: new Date('2000-01-15'),
+          telefone: '88999999999',
+          email: null,
+          cidade: null,
+          numeroEncontro: null,
+          corCirculo: null,
+          situacao: 'ATIVA',
+          termoAssinado: false,
+        },
+      ]);
+
+      const csv = await service.exportCsv(PAROQUIA_ID);
+
+      expect(csv).not.toContain('null');
     });
 
     it('marca "Não" quando o termo não está assinado', async () => {
