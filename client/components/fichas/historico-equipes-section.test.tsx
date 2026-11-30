@@ -24,7 +24,8 @@ vi.mock('@/lib/hooks/use-fichas', () => ({
 vi.mock('@/lib/hooks/use-montagens', () => ({ useEquipes: () => ({ data: [] }) }));
 vi.mock('@/lib/hooks/use-fichas-casais', () => ({ useHistoricoEquipesCasal: vi.fn() }));
 
-import { HistoricoEquipesLista } from './historico-equipes-section';
+import { useHistoricoEquipes } from '@/lib/hooks/use-fichas';
+import { HistoricoEquipesLista, HistoricoEquipesSection } from './historico-equipes-section';
 import { ServicosExternosSection } from './servicos-externos-section';
 
 const item = (id: string, outraParoquia: boolean) => ({
@@ -76,5 +77,15 @@ describe('ServicosExternosSection', () => {
     await user.click(screen.getByRole('button', { name: 'Sim, remover' }));
 
     expect(remover).toHaveBeenCalledWith('s1');
+  });
+});
+
+describe('HistoricoEquipesSection', () => {
+  it('sem montagens mas com serviço em outra paróquia, não diz que nunca serviu', () => {
+    vi.mocked(useHistoricoEquipes).mockReturnValue({ data: [], isLoading: false } as never);
+    render(<HistoricoEquipesSection fichaId="f1" />);
+
+    expect(screen.getByText('Equipe da Animação')).toBeInTheDocument();
+    expect(screen.queryByText('Ainda não serviu em nenhuma equipe.')).not.toBeInTheDocument();
   });
 });

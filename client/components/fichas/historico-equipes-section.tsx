@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { AlocacaoStatusBadge } from '@/components/montagem/alocacao-status-badge';
 import { EquipeIcon } from '@/components/equipes/equipe-icon';
-import { useHistoricoEquipes } from '@/lib/hooks/use-fichas';
+import { useHistoricoEquipes, useServicosExternos } from '@/lib/hooks/use-fichas';
 import { useHistoricoEquipesCasal } from '@/lib/hooks/use-fichas-casais';
 import type { HistoricoEquipeItem } from '@/lib/types';
 import { MetaLista } from '@/components/page-header';
@@ -14,12 +14,16 @@ import { ServicosExternosSection } from './servicos-externos-section';
 export function HistoricoEquipesLista({
   historico,
   isLoading,
+  temServicoForaDoSistema = false,
 }: {
   historico?: HistoricoEquipeItem[];
   isLoading: boolean;
+  // Jovem com serviço em outra paróquia já serviu — não mostra "Ainda não serviu".
+  temServicoForaDoSistema?: boolean;
 }) {
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   if (!historico || historico.length === 0) {
+    if (temServicoForaDoSistema) return null;
     return <p className="text-sm text-muted-foreground">Ainda não serviu em nenhuma equipe.</p>;
   }
 
@@ -72,9 +76,14 @@ export function HistoricoEquipesLista({
 // Jovem: além das montagens, os serviços em outra paróquia cadastrados à mão.
 export function HistoricoEquipesSection({ fichaId }: { fichaId: string }) {
   const { data: historico, isLoading } = useHistoricoEquipes(fichaId);
+  const { data: externos } = useServicosExternos(fichaId);
   return (
     <div className="space-y-3">
-      <HistoricoEquipesLista historico={historico} isLoading={isLoading} />
+      <HistoricoEquipesLista
+        historico={historico}
+        isLoading={isLoading}
+        temServicoForaDoSistema={!!externos?.length}
+      />
       <ServicosExternosSection fichaId={fichaId} />
     </div>
   );

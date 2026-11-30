@@ -99,32 +99,36 @@ async function main() {
     return;
   }
 
-  const criadas = await prisma.$transaction(async (tx) => {
-    const nomes: string[] = [];
-    for (const { ficha, equipeId } of itens) {
-      const existe = await tx.ficha.findFirst({
-        where: { paroquiaId: paroquia.id, nomeCompleto: ficha.nomeCompleto },
-        select: { id: true },
-      });
-      if (existe) {
-        console.log(`Pulada (já existe): ${ficha.nomeCompleto}`);
-        continue;
-      }
-      const criada = await tx.ficha.create({ data: { ...ficha, paroquiaId: paroquia.id } });
-      if (equipeId) {
-        await tx.servicoExterno.create({
-          data: {
-            fichaId: criada.id,
-            paroquiaNome: paroquiaServico,
-            numeroEncontro: encontroServico,
-            equipeId,
-          },
+  const criadas = await prisma.$transaction(
+    async (tx) => {
+      const nomes: string[] = [];
+      for (const { ficha, equipeId } of itens) {
+        const existe = await tx.ficha.findFirst({
+          where: { paroquiaId: paroquia.id, nomeCompleto: ficha.nomeCompleto },
+          select: { id: true },
         });
+        if (existe) {
+          console.log(`Pulada (já existe): ${ficha.nomeCompleto}`);
+          continue;
+        }
+        const criada = await tx.ficha.create({ data: { ...ficha, paroquiaId: paroquia.id } });
+        if (equipeId) {
+          await tx.servicoExterno.create({
+            data: {
+              fichaId: criada.id,
+              paroquiaNome: paroquiaServico,
+              numeroEncontro: encontroServico,
+              equipeId,
+            },
+          });
+        }
+        nomes.push(ficha.nomeCompleto);
       }
-      nomes.push(ficha.nomeCompleto);
-    }
-    return nomes;
-  });
+      return nomes;
+      // Neon (produção) está longe: 2–3 idas ao banco por linha estouram o padrão de 5 s do Prisma.
+    },
+    { timeout: 60_000, maxWait: 10_000 },
+  );
 
   console.log(
     `\n${criadas.length} ficha(s) criada(s). Com ano de nascimento provisório (${anoProvisorio}):`,
