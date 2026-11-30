@@ -82,7 +82,7 @@ export default function FichasListPage() {
                     )}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {ficha.numeroEncontro}º Encontro
+                    {ficha.numeroEncontro ? `${ficha.numeroEncontro}º Encontro` : '—'}
                   </TableCell>
                   <TableCell>
                     <CirculoBadge cor={ficha.corCirculo} />

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Alocacao, ListaSubstituicaoItem } from '@/lib/types';
 
-const ficha = (id: string, nomeCompleto: string, numeroEncontro = 3) => ({
+const ficha = (id: string, nomeCompleto: string, numeroEncontro: number | null = 3) => ({
   id,
   nomeCompleto,
   numeroEncontro,
@@ -20,6 +20,7 @@ vi.mock('@/lib/hooks/use-montagens', () => ({
       ficha('j-lista', 'Davi Na Lista'),
       ficha('j-subst', 'Elisa Substituida'),
       ficha('j-antigo', 'Jorge Antigo', 1),
+      ficha('j-sem', 'Karla Sem Encontro', null),
     ],
     isLoading: false,
   }),
@@ -64,7 +65,7 @@ describe('ForaDaMontagemSection', () => {
     expect(screen.queryByText('Carla Desistiu')).not.toBeInTheDocument();
     expect(screen.queryByText('Davi Na Lista')).not.toBeInTheDocument();
     expect(screen.queryByText(/Hugo e Iara/)).not.toBeInTheDocument();
-    expect(screen.getByText('4 nomes')).toBeInTheDocument();
+    expect(screen.getByText('5 nomes')).toBeInTheDocument();
   });
 
   it('filtra por tipo e por nome', async () => {
@@ -97,5 +98,19 @@ describe('ForaDaMontagemSection', () => {
 
     await user.type(screen.getByLabelText('Buscar nos nomes que não estão na montagem'), 'ana');
     expect(screen.getByText('Ninguém com esse nome fora da montagem.')).toBeInTheDocument();
+  });
+
+  it('ficha sem número do encontro aparece como "Encontro —" e tem o filtro "Sem encontro"', async () => {
+    const user = userEvent.setup();
+    renderSecao();
+
+    expect(screen.getByText('Encontro —')).toBeInTheDocument();
+
+    screen.getByRole('combobox', { name: 'Filtrar por encontro' }).focus();
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('option', { name: 'Sem encontro' }));
+
+    expect(screen.getByText('Karla Sem Encontro')).toBeInTheDocument();
+    expect(screen.getByText('1 nome')).toBeInTheDocument();
   });
 });

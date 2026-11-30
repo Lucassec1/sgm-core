@@ -12,7 +12,7 @@ import { LiberarFichaButton } from '@/components/fichas/liberar-ficha-button';
 import { Badge } from '@/components/ui/badge';
 import { marcaSementeira } from '@/lib/sementeira';
 import { CirculoBadge } from '@/components/fichas/circulo-badge';
-import { fotoSrc } from '@/lib/utils';
+import { encontroLabel, fotoSrc } from '@/lib/utils';
 
 export default function FichaDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -60,7 +60,9 @@ export default function FichaDetailPage({ params }: { params: Promise<{ id: stri
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge situacao={ficha.situacao} />
             <CirculoBadge cor={ficha.corCirculo} />
-            <span className="text-xs text-muted-foreground">{ficha.numeroEncontro}º Encontro</span>
+            <span className="text-xs text-muted-foreground">
+              {encontroLabel(ficha.numeroEncontro)}
+            </span>
             {marcaSementeira(ficha) && <Badge variant="neutro">{marcaSementeira(ficha)}</Badge>}
           </div>
           <LiberarFichaButton fichaId={ficha.id} />

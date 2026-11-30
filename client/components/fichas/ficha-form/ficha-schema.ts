@@ -8,10 +8,15 @@ export const fichaSchema = z.object({
   naturalidade: z.string().optional(),
   telefone: z.string().min(1, 'Informe o telefone'),
   email: z.string().email('E-mail inválido').optional().or(z.literal('')),
-  numeroEncontro: z.coerce.number().int().min(1, 'Informe o número do encontro'),
-  corCirculo: z.enum(['VERMELHO', 'AZUL', 'VERDE', 'AMARELO', 'ROSA', 'LARANJA'], {
-    required_error: 'Selecione a cor do círculo',
-  }),
+  // Opcionais por enquanto (design de 30/11/2026): vazio vai como null pro server.
+  numeroEncontro: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? null : Number(v)),
+    z.number().int().min(1, 'O número do encontro começa em 1').nullable(),
+  ),
+  corCirculo: z
+    .enum(['VERMELHO', 'AZUL', 'VERDE', 'AMARELO', 'ROSA', 'LARANJA'])
+    .nullish()
+    .transform((v) => v ?? null),
   logradouro: z.string().optional(),
   numero: z.string().optional(),
   complemento: z.string().optional(),

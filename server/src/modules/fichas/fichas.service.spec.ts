@@ -29,6 +29,15 @@ function criarPrismaMock() {
     alocacao: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    equipe: {
+      findUnique: jest.fn().mockResolvedValue({ id: 'equipe-animacao' }),
+    },
+    servicoExterno: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      delete: jest.fn(),
+    },
     implantacao: {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
@@ -186,6 +195,14 @@ describe('FichasService — upload de foto', () => {
       );
     });
 
+    it('com semEncontro filtra as fichas sem número do encontro', async () => {
+      await service.findAll({ semEncontro: true } as any, PAROQUIA_ID);
+
+      expect(prisma.ficha.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { paroquiaId: PAROQUIA_ID, numeroEncontro: null } }),
+      );
+    });
+
     it('pagina com page/pageSize default e devolve o total', async () => {
       prisma.ficha.count.mockResolvedValue(42);
       const resultado = await service.findAll({} as any, PAROQUIA_ID);
@@ -203,7 +220,8 @@ describe('FichasService — upload de foto', () => {
       await expect(service.listNumerosEncontro(PAROQUIA_ID)).resolves.toEqual([5, 3]);
       expect(prisma.ficha.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { paroquiaId: PAROQUIA_ID },
+          // ficha sem número do encontro não vira um `null` no filtro
+          where: { paroquiaId: PAROQUIA_ID, numeroEncontro: { not: null } },
           distinct: ['numeroEncontro'],
         }),
       );
@@ -234,6 +252,27 @@ describe('FichasService — upload de foto', () => {
       );
       expect(csv).toContain('Fulano');
       expect(csv).toContain('Sim');
+    });
+
+    it('deixa em branco número do encontro e cor do círculo não informados', async () => {
+      prisma.ficha.findMany.mockResolvedValue([
+        {
+          nomeCompleto: 'Fulano',
+          sexo: 'RAPAZ',
+          dataNascimento: new Date('2000-01-15'),
+          telefone: '88999999999',
+          email: null,
+          cidade: null,
+          numeroEncontro: null,
+          corCirculo: null,
+          situacao: 'ATIVA',
+          termoAssinado: false,
+        },
+      ]);
+
+      const csv = await service.exportCsv(PAROQUIA_ID);
+
+      expect(csv).not.toContain('null');
     });
 
     it('marca "Não" quando o termo não está assinado', async () => {
@@ -391,6 +430,82 @@ describe('FichasService — upload de foto', () => {
         ['a1', false],
         ['a2', true],
       ]);
+    });
+  });
+
+  describe('serviços em outra paróquia', () => {
+    const dto = { paroquiaNome: 'PSCJ', numeroEncontro: 17, equipeId: 'equipe-animacao' };
+
+    it('não cria serviço em ficha de outra paróquia (R7)', async () => {
+      prisma.ficha.findUnique.mockResolvedValue({ id: FICHA_ID, paroquiaId: 'outra-paroquia' });
+
+      await expect(service.criarServicoExterno(FICHA_ID, dto, PAROQUIA_ID)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.servicoExterno.create).not.toHaveBeenCalled();
+    });
+
+    it('recusa equipe que não existe', async () => {
+      prisma.equipe.findUnique.mockResolvedValue(null);
+
+      await expect(service.criarServicoExterno(FICHA_ID, dto, PAROQUIA_ID)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.servicoExterno.create).not.toHaveBeenCalled();
+    });
+
+    it('cria o serviço ligado à ficha, sem coordenação por padrão', async () => {
+      await service.criarServicoExterno(FICHA_ID, dto, PAROQUIA_ID);
+
+      expect(prisma.servicoExterno.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            fichaId: FICHA_ID,
+            paroquiaNome: 'PSCJ',
+            numeroEncontro: 17,
+            equipeId: 'equipe-animacao',
+            coordenou: false,
+          },
+        }),
+      );
+    });
+
+    it('lista os serviços da ficha com a equipe, do encontro mais recente pro mais antigo', async () => {
+      await service.listarServicosExternos(FICHA_ID, PAROQUIA_ID);
+
+      expect(prisma.servicoExterno.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { fichaId: FICHA_ID },
+          orderBy: { numeroEncontro: 'desc' },
+        }),
+      );
+    });
+
+    it('não remove serviço que é de outra ficha', async () => {
+      prisma.servicoExterno.findUnique.mockResolvedValue({ id: 's-1', fichaId: 'outra-ficha' });
+
+      await expect(service.removerServicoExterno(FICHA_ID, 's-1', PAROQUIA_ID)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.servicoExterno.delete).not.toHaveBeenCalled();
+    });
+
+    it('não remove serviço de ficha de outra paróquia (R7)', async () => {
+      prisma.ficha.findUnique.mockResolvedValue({ id: FICHA_ID, paroquiaId: 'outra-paroquia' });
+      prisma.servicoExterno.findUnique.mockResolvedValue({ id: 's-1', fichaId: FICHA_ID });
+
+      await expect(service.removerServicoExterno(FICHA_ID, 's-1', PAROQUIA_ID)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.servicoExterno.delete).not.toHaveBeenCalled();
+    });
+
+    it('remove o serviço da ficha', async () => {
+      prisma.servicoExterno.findUnique.mockResolvedValue({ id: 's-1', fichaId: FICHA_ID });
+
+      await service.removerServicoExterno(FICHA_ID, 's-1', PAROQUIA_ID);
+
+      expect(prisma.servicoExterno.delete).toHaveBeenCalledWith({ where: { id: 's-1' } });
     });
   });
 });

@@ -52,3 +52,8 @@ export function iniciais(...nomes: string[]): string {
     .join('')
     .toUpperCase();
 }
+
+// Número do encontro da ficha é opcional por enquanto (design de 30/11/2026) — vazio vira "—".
+export function encontroLabel(numero: number | null | undefined): string {
+  return numero ? `${numero}º Encontro` : 'Encontro —';
+}

@@ -59,6 +59,7 @@ function criarPrismaMock() {
       findFirst: jest.fn().mockResolvedValue({ id: 'casal-1' }),
     },
     equipe: { findUnique: jest.fn() },
+    servicoExterno: { findMany: jest.fn().mockResolvedValue([]) },
     listaSubstituicao: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   // Passthrough: roda o callback com o próprio mock no lugar do client transacional.
@@ -280,6 +281,39 @@ describe('AlocacoesService', () => {
       expect(serviuNaEquipe.avisos.map((x) => x.regra)).toEqual(['R2']); // só a repetição
       expect(dirigente.avisos).toEqual([]);
       expect(comando.avisos).toEqual([]);
+    });
+
+    // Serviço em outra paróquia (fora do sistema) conta como histórico pra R2/R3.
+    const externo = (equipeId: string, fichaId = 'ficha-1') => ({ fichaId, equipeId });
+
+    it('R2 — serviço em outra paróquia na mesma equipe conta como vez servida', async () => {
+      mockAlocacoes([alocacao({})]);
+      prisma.servicoExterno.findMany.mockResolvedValue([externo('animacao-id')]);
+
+      const [a] = await service.findAll(MONTAGEM_ID);
+
+      expect(a.avisos).toEqual([
+        expect.objectContaining({ regra: 'R2', rotulo: '2ª vez nesta equipe' }),
+      ]);
+    });
+
+    it('R3 — serviço em outra paróquia na equipe ou no Comando Geral evita o aviso', async () => {
+      const naCoordenacao = (id: string) =>
+        alocacao({
+          id,
+          fichaId: id,
+          vagaMontagem: { ...alocacao({}).vagaMontagem, cargo: coordenacao },
+        });
+      mockAlocacoes([naCoordenacao('serviu-fora'), naCoordenacao('comando-fora')]);
+      prisma.servicoExterno.findMany.mockResolvedValue([
+        externo('animacao-id', 'serviu-fora'),
+        externo('comando-geral-id', 'comando-fora'),
+      ]);
+
+      const [serviuFora, comandoFora] = await service.findAll(MONTAGEM_ID);
+
+      expect(serviuFora.avisos.map((x) => x.regra)).toEqual(['R2']);
+      expect(comandoFora.avisos).toEqual([]);
     });
 
     it('R3 — coordenação de casal só avisa nas equipes que exigem histórico (Visitação)', async () => {

@@ -20,7 +20,7 @@ import {
   useCreateListaSubstituicaoItem,
 } from '@/lib/hooks/use-montagens';
 import type { Alocacao, ListaSubstituicaoItem } from '@/lib/types';
-import { cn } from '@/lib/utils';
+import { cn, encontroLabel } from '@/lib/utils';
 import { PessoaPreviewPopover } from './pessoa-preview-popover';
 
 // Quem está no encontro de algum jeito não aparece aqui: ocupando vaga, ou que saiu (essas estão
@@ -46,6 +46,9 @@ interface Pessoa {
 
 const TODOS_ENCONTROS = 'todos';
 const SEMENTEIRA = 'SEMENTEIRA';
+// Número do encontro é opcional por enquanto (design de 30/11/2026).
+const SEM_ENCONTRO = 'SEM_ENCONTRO';
+const ordemEncontro = (e: string) => (e === SEMENTEIRA ? 1 : e === SEM_ENCONTRO ? 2 : 0);
 
 // Nomes que não estão na montagem — fichas ativas fora de qualquer vaga e fora da lista de
 // substituição, na ordem de prioridade de convite (R5: quem vivenciou o encontro anterior
@@ -83,13 +86,17 @@ export function ForaDaMontagemSection({
         id: f.id,
         tipo: 'JOVEM' as const,
         nome: f.nomeCompleto,
-        encontro: f.sementeiraDeId ? SEMENTEIRA : String(f.numeroEncontro),
+        encontro: f.sementeiraDeId
+          ? SEMENTEIRA
+          : f.numeroEncontro == null
+            ? SEM_ENCONTRO
+            : String(f.numeroEncontro),
         render: (
           <span className="flex flex-wrap items-center gap-2">
             <PessoaPreviewPopover ficha={f}>{f.nomeCompleto}</PessoaPreviewPopover>
             <CirculoBadge cor={f.corCirculo} />
             <span className="text-xs tabular-nums text-muted-foreground">
-              {f.sementeiraDeId ? 'Sementeira' : `${f.numeroEncontro}º Encontro`}
+              {f.sementeiraDeId ? 'Sementeira' : encontroLabel(f.numeroEncontro)}
             </span>
           </span>
         ),
@@ -114,7 +121,8 @@ export function ForaDaMontagemSection({
   // Opções do filtro de encontro: os que aparecem na lista, do mais recente pro mais antigo,
   // com a sementeira por último.
   const encontros = [...new Set(pessoas.flatMap((p) => (p.encontro ? [p.encontro] : [])))].sort(
-    (a, b) => (a === SEMENTEIRA ? 1 : b === SEMENTEIRA ? -1 : Number(b) - Number(a)),
+    // Sementeira e "Sem encontro" vão pro fim.
+    (a, b) => ordemEncontro(a) - ordemEncontro(b) || Number(b) - Number(a),
   );
 
   const termo = busca.trim().toLocaleLowerCase('pt-BR');
@@ -202,7 +210,11 @@ export function ForaDaMontagemSection({
             <SelectItem value={TODOS_ENCONTROS}>Todos os encontros</SelectItem>
             {encontros.map((e) => (
               <SelectItem key={e} value={e}>
-                {e === SEMENTEIRA ? 'Sementeira' : `${e}º Encontro`}
+                {e === SEMENTEIRA
+                  ? 'Sementeira'
+                  : e === SEM_ENCONTRO
+                    ? 'Sem encontro'
+                    : `${e}º Encontro`}
               </SelectItem>
             ))}
           </SelectContent>
