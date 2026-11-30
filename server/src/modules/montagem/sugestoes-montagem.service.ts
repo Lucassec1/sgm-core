@@ -58,15 +58,23 @@ export class SugestoesMontagemService {
       }),
     ]);
     const soId = { select: { id: true } } as const;
+    // Jovem: serviço em outra paróquia (fora do sistema) também conta como histórico na equipe.
+    // `AND` porque o filtro de elegíveis pode já trazer um `OR` próprio.
+    const historicoFicha = (equipe: string, serviu: typeof serviuNaEquipe) => ({
+      AND: [{ OR: [{ alocacoes: serviu }, { servicosExternos: { some: { equipeId: equipe } } }] }],
+    });
     const [grupoAFichas, grupoACasais, comandoGeralFichas, comandoGeralCasais] = await Promise.all([
-      this.prisma.ficha.findMany({ where: { ...ativas, alocacoes: serviuNaEquipe }, ...soId }),
+      this.prisma.ficha.findMany({
+        where: { ...ativas, ...historicoFicha(equipeId, serviuNaEquipe) },
+        ...soId,
+      }),
       this.prisma.fichaCasal.findMany({
         where: { ...ativasCasais, alocacoes: serviuNaEquipe },
         ...soId,
       }),
-      serviuNoComandoGeral
+      comandoGeral && serviuNoComandoGeral
         ? this.prisma.ficha.findMany({
-            where: { ...ativas, alocacoes: serviuNoComandoGeral },
+            where: { ...ativas, ...historicoFicha(comandoGeral.id, serviuNoComandoGeral) },
             ...soId,
           })
         : Promise.resolve([]),
@@ -275,6 +283,14 @@ export class SugestoesMontagemService {
     for (const s of servicos) {
       const id = (s as Record<string, string | null>)[campo];
       if (id) vezes.set(id, (vezes.get(id) ?? 0) + 1);
+    }
+    // Jovem: serviço em outra paróquia (fora do sistema) na mesma equipe também conta (R2).
+    if (campo === 'fichaId') {
+      const externos = await this.prisma.servicoExterno.findMany({
+        where: { equipeId },
+        select: { fichaId: true },
+      });
+      for (const { fichaId } of externos) vezes.set(fichaId, (vezes.get(fichaId) ?? 0) + 1);
     }
     return vezes;
   }

@@ -29,6 +29,7 @@ function criarPrismaMock() {
     fichaCasal: { findMany: jest.fn() },
     equipe: { findUnique: jest.fn() },
     alocacao: { findMany: jest.fn(), count: jest.fn() },
+    servicoExterno: { findMany: jest.fn().mockResolvedValue([]) },
     logAtividade: { findMany: jest.fn(), findFirst: jest.fn() },
     observacaoMontagem: { findMany: jest.fn() },
   };
@@ -516,13 +517,20 @@ describe('SugestoesMontagemService', () => {
         id: string;
         jaFoiEquipeDirigente?: boolean;
         serviuEm?: string[];
+        serviuForaEm?: string[];
         avaliadaEm?: string[];
       }[],
     ) {
       prisma.ficha.findMany.mockImplementation(async (args: any) => {
-        const equipeDoFiltro = args.where.alocacoes?.some?.vagaMontagem?.equipeId;
+        // Filtro de histórico: serviu (aceito) no sistema OU serviu em outra paróquia.
+        const ou = args.where.AND?.[0]?.OR;
+        const equipeDoFiltro = ou?.[0]?.alocacoes?.some?.vagaMontagem?.equipeId;
+        const equipeExterna = ou?.[1]?.servicosExternos?.some?.equipeId;
         const lista = equipeDoFiltro
-          ? fichas.filter((f) => f.serviuEm?.includes(equipeDoFiltro))
+          ? fichas.filter(
+              (f) =>
+                f.serviuEm?.includes(equipeDoFiltro) || f.serviuForaEm?.includes(equipeExterna),
+            )
           : fichas;
         return lista.map((f) =>
           args.select
@@ -575,6 +583,34 @@ describe('SugestoesMontagemService', () => {
 
       expect(r.grupoA.fichas[0]).toMatchObject({ id: 'serviu', vezesNaEquipe: 2 });
       expect(r.outros.fichas[0]).toMatchObject({ id: 'nunca', vezesNaEquipe: 0 });
+    });
+
+    it('serviço em outra paróquia na equipe entra no Grupo A; no Comando Geral, no Grupo B', async () => {
+      mockFichas([
+        { id: 'serviu-fora', serviuForaEm: ['equipe-1'] },
+        { id: 'comando-fora', serviuForaEm: ['equipe-comando-geral'] },
+        { id: 'nunca' },
+      ]);
+
+      const r = await service.coordenadoresSugeridos(MONTAGEM_ID, 'equipe-1', PAROQUIA_ID);
+
+      expect(r.grupoA.fichas.map((f) => f.id)).toEqual(['serviu-fora']);
+      expect(r.grupoB.fichas.map((f) => f.id)).toEqual(['comando-fora']);
+      expect(r.outros.fichas.map((f) => f.id)).toEqual(['nunca']);
+    });
+
+    it('vezes na equipe somam o serviço em outra paróquia (badge de R2)', async () => {
+      mockFichas([{ id: 'serviu-fora', serviuForaEm: ['equipe-1'] }]);
+      prisma.alocacao.findMany.mockResolvedValue([]);
+      prisma.servicoExterno.findMany.mockImplementation(async (args: any) =>
+        args.where.equipeId === 'equipe-1'
+          ? [{ fichaId: 'serviu-fora' }, { fichaId: 'serviu-fora' }]
+          : [],
+      );
+
+      const r = await service.coordenadoresSugeridos(MONTAGEM_ID, 'equipe-1', PAROQUIA_ID);
+
+      expect(r.grupoA.fichas[0]).toMatchObject({ id: 'serviu-fora', vezesNaEquipe: 2 });
     });
 
     it('separa Grupo A, Grupo B e outros — e avaliados "pode coordenar" vêm primeiro no A', async () => {
