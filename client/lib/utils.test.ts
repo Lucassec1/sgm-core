@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cn, iniciais, nullsToUndefined } from './utils';
+import { cn, encontroDaFicha, iniciais, nullsToUndefined, romano } from './utils';
 
 describe('cn', () => {
   it('junta classes e resolve conflito do Tailwind (última vence)', () => {
@@ -38,5 +38,38 @@ describe('iniciais', () => {
 
   it('nome vazio vira string vazia (o avatar mostra ícone)', () => {
     expect(iniciais('')).toBe('');
+  });
+});
+
+describe('romano', () => {
+  it('converte o número do encontro em algarismo romano', () => {
+    expect([1, 4, 6, 9, 14, 16, 17, 19, 40].map(romano)).toEqual([
+      'I',
+      'IV',
+      'VI',
+      'IX',
+      'XIV',
+      'XVI',
+      'XVII',
+      'XIX',
+      'XL',
+    ]);
+  });
+});
+
+describe('encontroDaFicha', () => {
+  it('outra paróquia: romano + sigla (ex.: "XVI PSCJ")', () => {
+    expect(encontroDaFicha({ numeroEncontro: 16, paroquiaVivencia: 'PSCJ' })).toBe('XVI PSCJ');
+  });
+
+  it('própria paróquia: romano + "Encontro"', () => {
+    expect(encontroDaFicha({ numeroEncontro: 6, paroquiaVivencia: null })).toBe('VI Encontro');
+  });
+
+  it('sem número: "Encontro —" (com a paróquia, se houver)', () => {
+    expect(encontroDaFicha({ numeroEncontro: null, paroquiaVivencia: null })).toBe('Encontro —');
+    expect(encontroDaFicha({ numeroEncontro: null, paroquiaVivencia: 'PSCJ' })).toBe(
+      'Encontro — PSCJ',
+    );
   });
 });

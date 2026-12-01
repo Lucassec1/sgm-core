@@ -57,3 +57,43 @@ export function iniciais(...nomes: string[]): string {
 export function encontroLabel(numero: number | null | undefined): string {
   return numero ? `${numero}º Encontro` : 'Encontro —';
 }
+
+const ROMANOS: [number, string][] = [
+  [1000, 'M'],
+  [900, 'CM'],
+  [500, 'D'],
+  [400, 'CD'],
+  [100, 'C'],
+  [90, 'XC'],
+  [50, 'L'],
+  [40, 'XL'],
+  [10, 'X'],
+  [9, 'IX'],
+  [5, 'V'],
+  [4, 'IV'],
+  [1, 'I'],
+];
+
+// Encontros do Segue-me são numerados em romano (XVI, XVII…).
+export function romano(numero: number): string {
+  let resto = numero;
+  let texto = '';
+  for (const [valor, simbolo] of ROMANOS) {
+    while (resto >= valor) {
+      texto += simbolo;
+      resto -= valor;
+    }
+  }
+  return texto;
+}
+
+// Encontro que a pessoa vivenciou, como aparece na ficha: "VI Encontro" (própria paróquia) ou
+// "XVI PSCJ" (outra paróquia — `paroquiaVivencia`).
+export function encontroDaFicha(ficha: {
+  numeroEncontro: number | null;
+  paroquiaVivencia?: string | null;
+}): string {
+  const encontro = ficha.numeroEncontro ? romano(ficha.numeroEncontro) : 'Encontro —';
+  if (ficha.paroquiaVivencia) return `${encontro} ${ficha.paroquiaVivencia}`;
+  return ficha.numeroEncontro ? `${encontro} Encontro` : encontro;
+}

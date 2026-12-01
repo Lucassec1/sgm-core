@@ -39,6 +39,8 @@ export interface Ficha {
   // Opcionais por enquanto (design de 30/11/2026).
   numeroEncontro: number | null;
   corCirculo: CorCirculo | null;
+  // Paróquia onde vivenciou, quando não foi a própria (ex.: "PSCJ").
+  paroquiaVivencia?: string | null;
   situacao: SituacaoFicha;
   motivoDesativacao?: string | null;
   createdAt: string;

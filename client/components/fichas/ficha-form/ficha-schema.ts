@@ -17,6 +17,11 @@ export const fichaSchema = z.object({
     .enum(['VERMELHO', 'AZUL', 'VERDE', 'AMARELO', 'ROSA', 'LARANJA'])
     .nullish()
     .transform((v) => v ?? null),
+  // Paróquia onde vivenciou, quando não foi a própria (ex.: "PSCJ"); vazio vai como null.
+  paroquiaVivencia: z
+    .string()
+    .nullish()
+    .transform((v) => v?.trim() || null),
   logradouro: z.string().optional(),
   numero: z.string().optional(),
   complemento: z.string().optional(),

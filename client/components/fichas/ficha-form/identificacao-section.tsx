@@ -32,6 +32,7 @@ export function IdentificacaoSection({
   // completar (o resto da identificação continua travado).
   const encontroBloqueado = bloqueado && defaultValues?.numeroEncontro != null;
   const corBloqueada = bloqueado && defaultValues?.corCirculo != null;
+  const paroquiaVivenciaBloqueada = bloqueado && !!defaultValues?.paroquiaVivencia;
   const SEM_COR = 'nao-informado';
   // Implantação: a madrinha marca quem é jovem da afilhada que vivenciou aqui (Sementeira). Fica
   // editável mesmo numa ficha já criada — as fichas da sementeira costumam já existir.
@@ -149,6 +150,16 @@ export function IdentificacaoSection({
               {errors.numeroEncontro.message}
             </p>
           )}
+        </div>
+        <div>
+          <Label htmlFor="paroquiaVivencia">Paróquia onde vivenciou</Label>
+          <Input
+            id="paroquiaVivencia"
+            placeholder="Vazio = esta paróquia (ex.: PSCJ)"
+            autoComplete="off"
+            disabled={paroquiaVivenciaBloqueada}
+            {...register('paroquiaVivencia')}
+          />
         </div>
         <div>
           <Label>Cor do círculo</Label>
