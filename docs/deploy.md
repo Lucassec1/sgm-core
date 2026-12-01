@@ -73,17 +73,20 @@ comportamento em produção** e por isso merece atenção:
 - **`DATABASE_URL`** do Neon (a connection string do painel deles).
 - **`AWS_REGION`, `S3_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`** — usuário IAM com
   acesso _só_ àquele bucket.
-- **`EMAIL_REMETENTE`** — remetente do e-mail com o link de criar/redefinir senha (ex.:
-  `SGM Core <nao-responda@seudominio.org>`), enviado pelo **Amazon SES** com as mesmas credenciais
-  AWS do S3. **Obrigatória na prática:** paróquia nova só cria a senha por esse link (primeiro acesso),
-  então sem ela **nenhuma paróquia nova consegue entrar** e ninguém recupera senha — a tela diz
-  "enviamos", mas o server só registra erro no log. Para funcionar:
-  1. No SES (mesma região do `AWS_REGION`, ou defina `SES_REGION`), verificar a identidade do
-     remetente — de preferência um **domínio** (registros DKIM no DNS). Um e-mail avulso (Gmail etc.)
-     até verifica, mas cai no spam ou é rejeitado pelos provedores.
-  2. Pedir a saída do **sandbox** do SES (formulário no painel, "Request production access"). No
-     sandbox, o SES só entrega para endereços verificados um a um.
-  3. Dar `ses:SendEmail` ao usuário IAM do server (hoje ele só tem acesso ao bucket).
+- **`EMAIL_REMETENTE`, `SMTP_USUARIO`, `SMTP_SENHA`** — envio do e-mail com o link de criar/redefinir
+  senha, por SMTP. **Obrigatórias na prática:** paróquia nova só cria a senha por esse link (primeiro
+  acesso), então sem elas **nenhuma paróquia nova consegue entrar** e ninguém recupera senha — a tela diz
+  "enviamos", mas o server só registra erro no log (`Envio de e-mail não configurado`).
+  Hoje o envio sai de um **Gmail só do sistema** (sem domínio próprio, o Amazon SES não sai do sandbox e
+  só entregaria para endereços verificados um a um — decisão de 01/12/2026):
+  1. Na conta Google do sistema (`sgmcore.crato@gmail.com`): Segurança → ativar a **verificação em duas
+     etapas** → **Senhas de app** → criar uma ("SGM Core") e copiar o código de 16 letras.
+  2. No Render: `EMAIL_REMETENTE` = `SGM Core <sgmcore.crato@gmail.com>`, `SMTP_USUARIO` =
+     `sgmcore.crato@gmail.com`, `SMTP_SENHA` = a senha de app (sem espaços).
+  3. Testar com "Primeiro acesso ou esqueceu a senha?" na tela de login. Falha aparece no log como
+     `Falha ao enviar e-mail ...` (ex.: `Invalid login` = senha de app errada ou revogada).
+     Limite do Gmail: ~500 e-mails/dia, muito acima do uso. Para trocar de provedor (ou usar um domínio
+     próprio no futuro), `SMTP_HOST` e `SMTP_PORTA` (padrão `smtp.gmail.com` / `465`).
 - **`CLIENT_URL`** — opcional. URL do client usada no link do e-mail; sem ela, vale a primeira
   URL do `CORS_ORIGINS`.
 - **`SENTRY_DSN`** — opcional. Sem ela, nenhum erro é reportado.

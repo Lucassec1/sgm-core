@@ -1,38 +1,69 @@
-import { SESv2Client } from '@aws-sdk/client-sesv2';
+import * as nodemailer from 'nodemailer';
 import { EmailService } from './email.service';
+
+jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
 
 const EMAIL = { para: 'a@b.org', assunto: 'Assunto', texto: 'texto', html: '<p>html</p>' };
 
 describe('EmailService', () => {
   const envOriginal = { ...process.env };
-  let send: jest.SpyInstance;
+  let sendMail: jest.Mock;
 
   beforeEach(() => {
-    send = jest.spyOn(SESv2Client.prototype, 'send').mockResolvedValue({} as never);
+    sendMail = jest.fn().mockResolvedValue({});
+    (nodemailer.createTransport as jest.Mock).mockReset().mockReturnValue({ sendMail });
+    process.env.EMAIL_REMETENTE = 'SGM Core <sgmcore@gmail.com>';
+    process.env.SMTP_USUARIO = 'sgmcore@gmail.com';
+    process.env.SMTP_SENHA = 'senha-de-app';
+    delete process.env.SMTP_HOST;
+    delete process.env.SMTP_PORTA;
   });
 
   afterEach(() => {
     process.env = { ...envOriginal };
-    jest.restoreAllMocks();
   });
 
-  it('sem EMAIL_REMETENTE, não chama o SES (dev: só loga)', async () => {
+  it('sem configuração de envio, não tenta enviar (dev: só loga)', async () => {
+    delete process.env.SMTP_SENHA;
+    await new EmailService().enviar(EMAIL);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('sem EMAIL_REMETENTE, não tenta enviar', async () => {
     delete process.env.EMAIL_REMETENTE;
     await new EmailService().enviar(EMAIL);
-    expect(send).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
-  it('com EMAIL_REMETENTE, envia pelo SES com remetente e destinatário certos', async () => {
-    process.env.EMAIL_REMETENTE = 'SGM Core <nao-responda@exemplo.org>';
+  it('envia pelo SMTP do Gmail por padrão, com remetente, destinatário e as duas versões', async () => {
     await new EmailService().enviar(EMAIL);
-    const comando = send.mock.calls[0][0] as { input: Record<string, any> };
-    expect(comando.input.FromEmailAddress).toBe('SGM Core <nao-responda@exemplo.org>');
-    expect(comando.input.Destination.ToAddresses).toEqual(['a@b.org']);
+
+    expect(nodemailer.createTransport).toHaveBeenCalledWith({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user: 'sgmcore@gmail.com', pass: 'senha-de-app' },
+    });
+    expect(sendMail).toHaveBeenCalledWith({
+      from: 'SGM Core <sgmcore@gmail.com>',
+      to: 'a@b.org',
+      subject: 'Assunto',
+      text: 'texto',
+      html: '<p>html</p>',
+    });
   });
 
-  it('falha do SES não derruba quem chamou', async () => {
-    process.env.EMAIL_REMETENTE = 'nao-responda@exemplo.org';
-    send.mockRejectedValue(new Error('MessageRejected'));
+  it('SMTP_HOST/SMTP_PORTA trocam o provedor (porta 587 usa STARTTLS)', async () => {
+    process.env.SMTP_HOST = 'smtp.outro.org';
+    process.env.SMTP_PORTA = '587';
+    await new EmailService().enviar(EMAIL);
+    expect(nodemailer.createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({ host: 'smtp.outro.org', port: 587, secure: false }),
+    );
+  });
+
+  it('falha do SMTP não derruba quem chamou', async () => {
+    sendMail.mockRejectedValue(new Error('Invalid login'));
     await expect(new EmailService().enviar(EMAIL)).resolves.toBeUndefined();
   });
 });
