@@ -53,6 +53,24 @@ describe('SugestoesMontagemService', () => {
   });
 
   describe('candidatosJovens — R5', () => {
+    it('quem vivenciou em outra paróquia conta como anterior ao I (o número dela não se mistura)', async () => {
+      prisma.montagem.findUnique.mockResolvedValue({
+        id: MONTAGEM_ID,
+        paroquiaId: PAROQUIA_ID,
+        numeroEncontro: 7,
+        vagas: [],
+      });
+      prisma.ficha.findMany.mockResolvedValue([
+        { id: 'f-pscj-xvi', numeroEncontro: 16, paroquiaVivencia: 'PSCJ' },
+        { id: 'f-encontro-6', numeroEncontro: 6, paroquiaVivencia: null },
+        { id: 'f-encontro-3', numeroEncontro: 3, paroquiaVivencia: null },
+      ]);
+
+      const candidatos = await service.candidatosJovens(MONTAGEM_ID, PAROQUIA_ID);
+
+      expect(candidatos.map((c) => c.id)).toEqual(['f-encontro-6', 'f-encontro-3', 'f-pscj-xvi']);
+    });
+
     it('ficha sem número do encontro conta como anterior ao I (fim da fila)', async () => {
       prisma.montagem.findUnique.mockResolvedValue({
         id: MONTAGEM_ID,
