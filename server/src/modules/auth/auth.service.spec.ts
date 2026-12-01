@@ -112,6 +112,9 @@ describe('AuthService', () => {
       expect(email.para).toBe(EMAIL);
       expect(email.assunto).toContain('crie sua senha');
       expect(tokenDoEmail(emailService)).toBeDefined();
+      // e-mail montado pelo template (cabeçalho e botão), não só um parágrafo solto
+      expect(email.html).toContain('Segue-me · Diocese de Crato');
+      expect(email.html).toContain('Criar minha senha');
     });
   });
 
