@@ -179,9 +179,12 @@ export class SugestoesMontagemService {
 
     // R5 — quem vivenciou como sementeira (na madrinha) e já é da afilhada conta como anterior
     // ao I encontro dela: numeroEncontro efetivo 0, não o número do encontro da madrinha. Ficha
-    // sem número do encontro (vivenciou fora/não informado) também conta como anterior ao I.
+    // sem número do encontro (não informado) ou que vivenciou em outra paróquia (`paroquiaVivencia`)
+    // também conta como anterior ao I.
     const encontroDe = (f: (typeof fichas)[number]) =>
-      f.sementeiraDe && f.sementeiraDe.afilhadaId === f.paroquiaId ? 0 : (f.numeroEncontro ?? 0);
+      (f.sementeiraDe && f.sementeiraDe.afilhadaId === f.paroquiaId) || f.paroquiaVivencia
+        ? 0
+        : (f.numeroEncontro ?? 0);
     const encontroAnterior = montagem.numeroEncontro - 1;
     return fichas
       .map(({ paroquia, sementeiraDe, ...f }) => ({

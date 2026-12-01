@@ -30,4 +30,13 @@ describe('fichaSchema', () => {
   it('continua exigindo o sexo', () => {
     expect(fichaSchema.safeParse({ ...base, sexo: undefined }).success).toBe(false);
   });
+
+  it('paróquia onde vivenciou: vazio vai como null, preenchido vai sem espaços nas pontas', () => {
+    expect(fichaSchema.safeParse({ ...base, paroquiaVivencia: '' }).data).toMatchObject({
+      paroquiaVivencia: null,
+    });
+    expect(fichaSchema.safeParse({ ...base, paroquiaVivencia: ' PSCJ ' }).data).toMatchObject({
+      paroquiaVivencia: 'PSCJ',
+    });
+  });
 });

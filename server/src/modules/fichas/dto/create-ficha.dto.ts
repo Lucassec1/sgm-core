@@ -79,6 +79,11 @@ export class CreateFichaDto {
   @IsEnum(CorCirculo)
   corCirculo?: CorCirculo | null;
 
+  // Paróquia onde vivenciou, quando não foi a própria (ex.: "PSCJ"); null limpa.
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @IsString()
+  paroquiaVivencia?: string | null;
+
   @IsOptional() @IsEnum(SituacaoFicha) situacao?: SituacaoFicha;
   @IsOptional() @IsString() motivoDesativacao?: string;
 
