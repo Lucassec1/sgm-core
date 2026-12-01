@@ -16,7 +16,7 @@ test.describe('Fluxo de Cadastro de Ficha', () => {
 
     // Sexo é o 1º Select do formulário, Cor do círculo o 2º (ver ficha-form.tsx).
     await page.getByRole('combobox').nth(0).click();
-    await page.getByRole('option', { name: 'Rapaz' }).click();
+    await page.getByRole('option', { name: 'Masculino' }).click();
 
     await page.locator('#dataNascimento').fill('2005-01-01');
     await page.getByLabel('Telefone', { exact: true }).fill('88999998888');

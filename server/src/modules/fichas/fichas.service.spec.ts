@@ -251,6 +251,7 @@ describe('FichasService — upload de foto', () => {
         expect.objectContaining({ where: { paroquiaId: PAROQUIA_ID } }),
       );
       expect(csv).toContain('Fulano');
+      expect(csv).toContain('Masculino');
       expect(csv).toContain('Sim');
     });
 

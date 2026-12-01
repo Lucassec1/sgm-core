@@ -99,7 +99,7 @@ export class FichasService {
     ];
     const rows = fichas.map((f) => [
       f.nomeCompleto,
-      f.sexo,
+      f.sexo === 'MOCA' ? 'Feminino' : 'Masculino',
       f.dataNascimento.toISOString().slice(0, 10),
       f.telefone,
       f.email,
