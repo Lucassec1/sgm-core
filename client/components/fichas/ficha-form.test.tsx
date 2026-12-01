@@ -71,6 +71,12 @@ describe('FichaForm', () => {
     }
   });
 
+  it('ao editar ficha sem número do encontro, deixa completar esse campo', () => {
+    renderForm({ ...fichaFake, numeroEncontro: null, corCirculo: null });
+    expect(screen.getByLabelText('Nº do encontro')).not.toBeDisabled();
+    expect(screen.getByLabelText('Naturalidade')).toBeDisabled();
+  });
+
   it('mostra erro de validação ao enviar vazio', async () => {
     const user = userEvent.setup();
     renderForm();

@@ -206,8 +206,10 @@ model Ficha {
 
   observacoes String?
 
-  numeroEncontro Int
-  corCirculo     CorCirculo
+  // Opcionais por enquanto (design de 30/11/2026): o pessoal está validando se a ficha mantém
+  // esses campos. Sem número = conta como anterior ao I encontro na R5.
+  numeroEncontro Int?
+  corCirculo     CorCirculo?
 
   situacao          SituacaoFicha @default(ATIVA)
   motivoDesativacao String?
@@ -228,6 +230,7 @@ model Ficha {
   alocacoes          Alocacao[]
   listasSubstituicao ListaSubstituicao[]
   liberacoes         LiberacaoFicha[]
+  servicosExternos   ServicoExterno[]
 
   // Jovem da afilhada que vivenciou na madrinha (Sementeira). Marcado pela madrinha; continua
   // preenchido depois que a ficha passa pra afilhada (identifica a origem — R5 conta como anterior).
@@ -314,8 +317,9 @@ model Equipe {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  cargos Cargo[]
-  vagas  VagaMontagem[]
+  cargos           Cargo[]
+  vagas            VagaMontagem[]
+  servicosExternos ServicoExterno[]
 }
 
 // Cargo dentro de uma equipe (ex.: Coordenação, Apoio, Componentes, Pilotos...).
@@ -570,4 +574,21 @@ model QuadranteArquivo {
   createdAt DateTime @default(now())
 
   @@index([montagemId])
+}
+
+// Serviço numa equipe de encontro de outra paróquia, fora do sistema (ex.: jovem transferido, ou
+// sementeira de antes do fluxo de implantação existir). Conta como histórico pra R2 e R3.
+model ServicoExterno {
+  id             String   @id @default(uuid())
+  fichaId        String
+  ficha          Ficha    @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+  // texto livre — a outra paróquia pode nem estar no sistema
+  paroquiaNome   String
+  numeroEncontro Int
+  equipeId       String
+  equipe         Equipe   @relation(fields: [equipeId], references: [id])
+  coordenou      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([fichaId])
 }

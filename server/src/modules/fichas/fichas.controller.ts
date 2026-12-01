@@ -23,6 +23,7 @@ import { FichasService } from './fichas.service';
 import { CreateFichaDto } from './dto/create-ficha.dto';
 import { UpdateFichaDto } from './dto/update-ficha.dto';
 import { QueryFichasDto } from './dto/query-fichas.dto';
+import { CreateServicoExternoDto } from './dto/create-servico-externo.dto';
 
 @UseGuards(ParoquiaScopeGuard)
 @ApiTags('fichas')
@@ -63,6 +64,29 @@ export class FichasController {
   @Get(':id/historico-equipes')
   historicoEquipes(@Param('id') id: string, @ParoquiaAtual() paroquiaId: string) {
     return this.fichasService.historicoEquipes(id, paroquiaId);
+  }
+
+  @Get(':id/servicos-externos')
+  listarServicosExternos(@Param('id') id: string, @ParoquiaAtual() paroquiaId: string) {
+    return this.fichasService.listarServicosExternos(id, paroquiaId);
+  }
+
+  @Post(':id/servicos-externos')
+  criarServicoExterno(
+    @Param('id') id: string,
+    @Body() dto: CreateServicoExternoDto,
+    @ParoquiaAtual() paroquiaId: string,
+  ) {
+    return this.fichasService.criarServicoExterno(id, dto, paroquiaId);
+  }
+
+  @Delete(':id/servicos-externos/:servicoId')
+  removerServicoExterno(
+    @Param('id') id: string,
+    @Param('servicoId') servicoId: string,
+    @ParoquiaAtual() paroquiaId: string,
+  ) {
+    return this.fichasService.removerServicoExterno(id, servicoId, paroquiaId);
   }
 
   @Patch(':id')

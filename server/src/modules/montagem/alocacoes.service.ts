@@ -106,7 +106,7 @@ export class AlocacoesService {
       ...new Set(alocacoes.map((a) => a.fichaCasalId).filter((id): id is string => !!id)),
     ];
 
-    const [servicosAnteriores, comandoGeral] = await Promise.all([
+    const [servicosAnteriores, servicosExternos, comandoGeral] = await Promise.all([
       this.prisma.alocacao.findMany({
         where: {
           status: StatusConvite.ACEITO,
@@ -115,15 +115,22 @@ export class AlocacoesService {
         },
         select: { fichaId: true, fichaCasalId: true, vagaMontagem: { select: { equipeId: true } } },
       }),
+      // Jovem: serviço em outra paróquia (fora do sistema) também conta pra R2/R3.
+      this.prisma.servicoExterno.findMany({
+        where: { fichaId: { in: fichaIds } },
+        select: { fichaId: true, equipeId: true },
+      }),
       this.prisma.equipe.findUnique({ where: { slug: 'comando-geral' } }),
     ]);
     // pessoa -> equipe -> vezes servidas (aceito) em outros encontros
     const vezes = new Map<string, Map<string, number>>();
-    for (const s of servicosAnteriores) {
-      const porEquipe = vezes.get(chave(s)) ?? new Map<string, number>();
-      porEquipe.set(s.vagaMontagem.equipeId, (porEquipe.get(s.vagaMontagem.equipeId) ?? 0) + 1);
-      vezes.set(chave(s), porEquipe);
-    }
+    const somar = (pessoa: string, equipeId: string) => {
+      const porEquipe = vezes.get(pessoa) ?? new Map<string, number>();
+      porEquipe.set(equipeId, (porEquipe.get(equipeId) ?? 0) + 1);
+      vezes.set(pessoa, porEquipe);
+    };
+    for (const s of servicosAnteriores) somar(chave(s), s.vagaMontagem.equipeId);
+    for (const s of servicosExternos) somar(`f:${s.fichaId}`, s.equipeId);
     const saiuDesteEncontro = new Set(
       alocacoes
         .filter((a) => a.status === StatusConvite.RECUSADO || a.status === StatusConvite.DESISTIU)

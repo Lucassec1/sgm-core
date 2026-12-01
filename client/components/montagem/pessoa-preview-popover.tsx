@@ -5,10 +5,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CirculoBadge } from '@/components/fichas/circulo-badge';
-import { useHistoricoEquipes } from '@/lib/hooks/use-fichas';
+import { useHistoricoEquipes, useServicosExternos } from '@/lib/hooks/use-fichas';
 import { useHistoricoEquipesCasal } from '@/lib/hooks/use-fichas-casais';
-import { fotoSrc, iniciais } from '@/lib/utils';
-import type { Ficha, FichaCasal, HistoricoEquipeItem } from '@/lib/types';
+import { encontroLabel, fotoSrc, iniciais } from '@/lib/utils';
+import type { Ficha, FichaCasal, HistoricoEquipeItem, ServicoExternoItem } from '@/lib/types';
 
 export interface ResumoHistorico {
   vezesServidas: number;
@@ -20,18 +20,24 @@ export interface ResumoHistorico {
 // Só conta encontros já finalizados com convite aceito — mesmo critério da R2
 // (AlocacoesService: status ACEITO, fora da montagem atual), sem contar a montagem em andamento.
 // A avaliação (pode coordenar/palestrar) é dada por alocação depois do encontro; "pode coordenar"
-// vale pra equipe daquela alocação, por isso vira a lista de equipes.
-export function resumirHistorico(itens: HistoricoEquipeItem[]): ResumoHistorico {
+// vale pra equipe daquela alocação, por isso vira a lista de equipes. Serviço em outra paróquia
+// (jovem) também conta, como na R2 do server.
+export function resumirHistorico(
+  itens: HistoricoEquipeItem[],
+  externos: ServicoExternoItem[] = [],
+): ResumoHistorico {
   const servidos = itens.filter(
     (i) => i.status === 'ACEITO' && i.vagaMontagem.montagem.status === 'FINALIZADA',
   );
   const contagem = new Map<string, number>();
-  for (const i of servidos) {
-    const nome = i.vagaMontagem.equipe.nome;
+  for (const nome of [
+    ...servidos.map((i) => i.vagaMontagem.equipe.nome),
+    ...externos.map((e) => e.equipe.nome),
+  ]) {
     contagem.set(nome, (contagem.get(nome) ?? 0) + 1);
   }
   return {
-    vezesServidas: servidos.length,
+    vezesServidas: servidos.length + externos.length,
     porEquipe: [...contagem]
       .map(([nome, vezes]) => ({ nome, vezes }))
       .sort((a, b) => b.vezes - a.vezes || a.nome.localeCompare(b.nome)),
@@ -42,10 +48,16 @@ export function resumirHistorico(itens: HistoricoEquipeItem[]): ResumoHistorico 
   };
 }
 
-function HistoricoResumo({ itens }: { itens: HistoricoEquipeItem[] | undefined }) {
+function HistoricoResumo({
+  itens,
+  externos,
+}: {
+  itens: HistoricoEquipeItem[] | undefined;
+  externos?: ServicoExternoItem[];
+}) {
   if (!itens) return <p className="text-xs text-muted-foreground">Carregando histórico…</p>;
 
-  const resumo = resumirHistorico(itens);
+  const resumo = resumirHistorico(itens, externos);
   if (resumo.vezesServidas === 0) {
     return <p className="text-xs text-muted-foreground">Ainda não serviu em nenhum encontro.</p>;
   }
@@ -83,7 +95,8 @@ function HistoricoResumo({ itens }: { itens: HistoricoEquipeItem[] | undefined }
 // não pra cada nome da lista.
 function HistoricoFicha({ fichaId }: { fichaId: string }) {
   const { data } = useHistoricoEquipes(fichaId);
-  return <HistoricoResumo itens={data} />;
+  const { data: externos } = useServicosExternos(fichaId);
+  return <HistoricoResumo itens={externos ? data : undefined} externos={externos} />;
 }
 
 function HistoricoCasal({ fichaCasalId }: { fichaCasalId: string }) {
@@ -131,7 +144,7 @@ export function PessoaPreviewPopover({
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <CirculoBadge cor={ficha.corCirculo} />
-              <span>{ficha.numeroEncontro}º Encontro</span>
+              <span>{encontroLabel(ficha.numeroEncontro)}</span>
             </div>
             <HistoricoFicha fichaId={ficha.id} />
             <Link href={`/fichas/${ficha.id}`} className="text-xs text-primary hover:underline">

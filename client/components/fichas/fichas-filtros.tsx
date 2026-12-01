@@ -14,8 +14,13 @@ import { useEncontros } from '@/lib/hooks/use-fichas';
 export interface FiltrosFichas {
   nome?: string;
   numeroEncontro?: number;
+  // Fichas sem número do encontro (opcional por enquanto — design de 30/11/2026).
+  semEncontro?: boolean;
   situacao?: 'ATIVA' | 'INATIVA';
 }
+
+const TODOS = 'todos';
+const SEM_ENCONTRO = 'sem-encontro';
 
 // Busca por nome (texto livre) + Select de encontro + Select de status —
 // ver docs/ux-e-fluxos.md, seção 2 ("Lista de Fichas").
@@ -41,21 +46,32 @@ export function FichasFiltros({
       />
 
       <Select
-        value={value.numeroEncontro ? String(value.numeroEncontro) : 'todos'}
+        value={
+          value.semEncontro
+            ? SEM_ENCONTRO
+            : value.numeroEncontro
+              ? String(value.numeroEncontro)
+              : TODOS
+        }
         onValueChange={(v) =>
-          onChange({ ...value, numeroEncontro: v === 'todos' ? undefined : Number(v) })
+          onChange({
+            ...value,
+            numeroEncontro: v === TODOS || v === SEM_ENCONTRO ? undefined : Number(v),
+            semEncontro: v === SEM_ENCONTRO ? true : undefined,
+          })
         }
       >
-        <SelectTrigger className="w-40">
+        <SelectTrigger className="w-40" aria-label="Filtrar por encontro">
           <SelectValue placeholder="Encontro" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="todos">Todos os encontros</SelectItem>
+          <SelectItem value={TODOS}>Todos os encontros</SelectItem>
           {encontros?.map((n) => (
             <SelectItem key={n} value={String(n)}>
               {n}º Encontro
             </SelectItem>
           ))}
+          <SelectItem value={SEM_ENCONTRO}>Sem encontro</SelectItem>
         </SelectContent>
       </Select>
 

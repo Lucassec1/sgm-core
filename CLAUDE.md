@@ -51,6 +51,10 @@ Sobe Postgres + server (`:3001`) + client (`:3000`). Rodar migrations/seed de de
   nas listas de Jovens e Casais — escolhe arquivos ou uma pasta, sugere a ficha pelo nome do arquivo
   (`client/lib/fotos-lote.ts`) e mostra uma tela de conferência antes de enviar; envia um por vez
   pelo endpoint individual, esperando quando bate no rate limit (429).
+  Serviço em outra paróquia (30/11/2026): cadastrado à mão no histórico da Ficha do Jovem, conta
+  pra R2/R3. Número do encontro e cor do círculo estão **opcionais provisoriamente** (paróquias
+  validando os campos — `docs/superpowers/specs/2026-11-30-fichas-carga-basilica-design.md`).
+  Carga de planilha: `npm run prisma:import-fichas` (`docs/deploy.md`, seção 6).
 - **Módulo Montagem: quase completo** — schema, backend (montagens, alocações, equipes,
   lista de substituição, log de atividade, quadrantes) com regras R1–R6 e R9 aplicadas (R1–R4 não bloqueiam desde 14/10/2026: R1–R3 viram badge, R4 pede confirmação) e
   testadas (specs em `server/src/modules/montagem/*.spec.ts`); frontend com quadro das 16
