@@ -73,8 +73,8 @@ export function IdentificacaoSection({
               <SelectValue placeholder="Selecione…" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="RAPAZ">Rapaz</SelectItem>
-              <SelectItem value="MOCA">Moça</SelectItem>
+              <SelectItem value="RAPAZ">Masculino</SelectItem>
+              <SelectItem value="MOCA">Feminino</SelectItem>
             </SelectContent>
           </Select>
           {errors.sexo && (

@@ -19,10 +19,6 @@ import { avisoOrigemVaga, jovensDaVaga, nomeAlocacao } from '@/lib/montagem';
 
 const STATUS_INATIVO = ['RECUSADO', 'DESISTIU', 'SUBSTITUIDO'];
 
-function plural(n: number, singular: string, plural: string) {
-  return `${n} ${n === 1 ? singular : plural}`;
-}
-
 // Uma linha da lista de alocados (reaproveitada nos blocos de Casais e de Jovens).
 function LinhaAlocacao({
   montagemId,
@@ -160,7 +156,7 @@ export function VagaAlocacoes({
           jovens.total,
           faltamJovens,
           vaga.quantidadeRapazes > 0 && vaga.quantidadeMocas > 0
-            ? `${plural(vaga.quantidadeRapazes, 'rapaz', 'rapazes')} · ${plural(vaga.quantidadeMocas, 'moça', 'moças')}`
+            ? `${vaga.quantidadeRapazes} masculino · ${vaga.quantidadeMocas} feminino`
             : undefined,
         )}
       </div>
