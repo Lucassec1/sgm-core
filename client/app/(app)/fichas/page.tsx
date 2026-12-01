@@ -20,7 +20,7 @@ import { marcaSementeira } from '@/lib/sementeira';
 import { FichasFiltros, type FiltrosFichas } from '@/components/fichas/fichas-filtros';
 import { FichasTabsNav } from '@/components/fichas/fichas-tabs-nav';
 import { UploadFotosLoteDialog } from '@/components/fichas/upload-fotos-lote-dialog';
-import { fotoSrc, iniciais } from '@/lib/utils';
+import { encontroDaFicha, fotoSrc, iniciais } from '@/lib/utils';
 
 export default function FichasListPage() {
   const [filtros, setFiltros] = useState<FiltrosFichas>({});
@@ -82,7 +82,7 @@ export default function FichasListPage() {
                     )}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {ficha.numeroEncontro ? `${ficha.numeroEncontro}º Encontro` : '—'}
+                    {ficha.numeroEncontro ? encontroDaFicha(ficha) : '—'}
                   </TableCell>
                   <TableCell>
                     <CirculoBadge cor={ficha.corCirculo} />

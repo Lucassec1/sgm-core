@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EquipeIcon } from '@/components/equipes/equipe-icon';
 import { MetaLista } from '@/components/page-header';
+import { romano } from '@/lib/utils';
 import { useRemoverServicoExterno, useServicosExternos } from '@/lib/hooks/use-fichas';
 import { ServicoExternoDialog } from './servico-externo-dialog';
 
@@ -42,8 +43,7 @@ export function ServicosExternosSection({ fichaId }: { fichaId: string }) {
                       className="text-xs text-muted-foreground"
                       itens={[
                         s.coordenou && 'Coordenação',
-                        `${s.numeroEncontro}º Encontro`,
-                        s.paroquiaNome,
+                        `${romano(s.numeroEncontro)} ${s.paroquiaNome}`,
                       ]}
                     />
                   </div>
