@@ -61,8 +61,7 @@ describe('ServicosExternosSection', () => {
   it('mostra o serviço em outra paróquia com equipe, encontro e paróquia', () => {
     render(<ServicosExternosSection fichaId="f1" />);
     expect(screen.getByText('Equipe da Animação')).toBeInTheDocument();
-    expect(screen.getByText(/17º Encontro/)).toBeInTheDocument();
-    expect(screen.getByText(/PSCJ/)).toBeInTheDocument();
+    expect(screen.getByText('XVII PSCJ')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Adicionar serviço em outra paróquia' }),
     ).toBeInTheDocument();
