@@ -36,4 +36,12 @@ describe('CreateFichaDto', () => {
     const semObrigatorios = { ...base, sexo: undefined, dataNascimento: undefined };
     expect(await erros(CreateFichaDto, semObrigatorios)).toEqual(['sexo', 'dataNascimento']);
   });
+
+  it('aceita a paróquia onde vivenciou (opcional, null limpa)', async () => {
+    expect(await erros(CreateFichaDto, { ...base, paroquiaVivencia: 'PSCJ' })).toEqual([]);
+    expect(await erros(UpdateFichaDto, { paroquiaVivencia: null })).toEqual([]);
+    expect(await erros(CreateFichaDto, { ...base, paroquiaVivencia: 123 })).toEqual([
+      'paroquiaVivencia',
+    ]);
+  });
 });

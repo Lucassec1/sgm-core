@@ -210,6 +210,10 @@ model Ficha {
   // esses campos. Sem número = conta como anterior ao I encontro na R5.
   numeroEncontro Int?
   corCirculo     CorCirculo?
+  // Paróquia onde vivenciou o encontro, quando não foi a própria (ex.: "PSCJ" — jovem transferido ou
+  // sementeira de antes do fluxo de implantação). Vazio = própria paróquia. Na R5 conta como
+  // anterior ao I encontro: o número da outra paróquia não se mistura com a numeração daqui.
+  paroquiaVivencia String?
 
   situacao          SituacaoFicha @default(ATIVA)
   motivoDesativacao String?
