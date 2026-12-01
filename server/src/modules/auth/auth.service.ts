@@ -11,6 +11,7 @@ import { FaseImplantacao, RoleUsuario, Usuario } from '@prisma/client';
 import { UsuarioAutenticado } from '../../common/types/usuario-autenticado';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../../common/email/email.service';
+import { templateLinkSenha } from '../../common/email/template-link-senha';
 
 // Link de criar/redefinir senha: vale 30 min, uso único. Um pedido novo pra mesma conta dentro
 // de 2 min é ignorado em silêncio (evita encher a caixa de alguém clicando várias vezes).
@@ -157,25 +158,9 @@ export class AuthService {
     // Token no fragmento (#), não na query string: o fragmento não sai do navegador, então
     // não fica em log de servidor/proxy nem no Referer.
     const link = `${urlDoClient()}/redefinir-senha#token=${token}`;
-    const primeiroAcesso = !usuario.senhaHash;
-    const pedido = primeiroAcesso
-      ? `Esta conta (${usuario.login}) foi cadastrada no SGM Core e ainda não tem senha.`
-      : `Alguém pediu para redefinir a senha da conta ${usuario.login} no SGM Core.`;
-    const acao = primeiroAcesso ? 'Criar minha senha' : 'Criar uma senha nova';
     await this.emailService.enviar({
       para: usuario.login,
-      assunto: primeiroAcesso ? 'SGM Core — crie sua senha' : 'SGM Core — redefinir senha',
-      texto: [
-        pedido,
-        '',
-        `${acao}: abra o link abaixo (vale por 30 minutos, uma vez só):`,
-        link,
-        '',
-        'Se não foi você ou alguém da sua equipe, ignore este e-mail.',
-      ].join('\n'),
-      html: `<p>${pedido}</p>
-<p><a href="${link}">${acao}</a> — o link vale por 30 minutos, uma vez só.</p>
-<p>Se não foi você ou alguém da sua equipe, ignore este e-mail.</p>`,
+      ...templateLinkSenha({ login: usuario.login, link, primeiroAcesso: !usuario.senhaHash }),
     });
   }
 

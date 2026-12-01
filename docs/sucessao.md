@@ -33,14 +33,15 @@ desenvolvedor com acesso ao repositório consegue assumir — mostre a ele o arq
 O sistema usa serviços na internet, cada um com um papel. Todos precisam ter **um dono humano** com
 acesso à conta (e-mail de recuperação que não seja de uma única pessoa que pode sair).
 
-| O quê                                | Serviço      | Para que serve                                       | Dono da conta |
-| ------------------------------------ | ------------ | ---------------------------------------------------- | ------------- |
-| Os dados (fichas, montagens, contas) | **Neon**     | O "arquivo" principal, com backup do próprio serviço | `[PREENCHER]` |
-| Fotos e PDFs dos quadrantes          | **AWS (S3)** | Guarda as imagens e arquivos enviados                | `[PREENCHER]` |
-| O motor do sistema                   | **Render**   | Onde o servidor roda                                 | `[PREENCHER]` |
-| O site que as pessoas abrem          | **Vercel**   | Onde a tela do site fica hospedada                   | `[PREENCHER]` |
-| O código-fonte                       | **GitHub**   | Onde o código e a documentação ficam guardados       | `[PREENCHER]` |
-| Aviso de erros (se estiver ligado)   | **Sentry**   | Avisa quando algo dá erro por baixo dos panos        | `[PREENCHER]` |
+| O quê                                | Serviço                               | Para que serve                                       | Dono da conta |
+| ------------------------------------ | ------------------------------------- | ---------------------------------------------------- | ------------- |
+| Os dados (fichas, montagens, contas) | **Neon**                              | O "arquivo" principal, com backup do próprio serviço | `[PREENCHER]` |
+| Fotos e PDFs dos quadrantes          | **AWS (S3)**                          | Guarda as imagens e arquivos enviados                | `[PREENCHER]` |
+| O motor do sistema                   | **Render**                            | Onde o servidor roda                                 | `[PREENCHER]` |
+| O site que as pessoas abrem          | **Vercel**                            | Onde a tela do site fica hospedada                   | `[PREENCHER]` |
+| E-mail que manda o link de senha     | **Gmail** (`sgmcore.crato@gmail.com`) | Envia o link de criar/recuperar senha das paróquias  | `[PREENCHER]` |
+| O código-fonte                       | **GitHub**                            | Onde o código e a documentação ficam guardados       | `[PREENCHER]` |
+| Aviso de erros (se estiver ligado)   | **Sentry**                            | Avisa quando algo dá erro por baixo dos panos        | `[PREENCHER]` |
 
 Endereço do site: `[PREENCHER]`
 

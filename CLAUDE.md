@@ -76,7 +76,7 @@ Sobe Postgres + server (`:3001`) + client (`:3000`). Rodar migrations/seed de de
   "Recebe sementeira" (coluna continua `ehImplantacao`).
 - **Auth: pronto** — login JWT (cookie httpOnly) por conta de paróquia (compartilhada, não
   individual; login = e-mail da paróquia, cadastrado pelo Conselho; a senha é criada pela própria
-  paróquia no primeiro acesso, por link enviado ao e-mail via Amazon SES — o mesmo link serve pra
+  paróquia no primeiro acesso, por link enviado ao e-mail por SMTP — Gmail do sistema, `server/src/common/email/` — o mesmo link serve pra
   "esqueceu a senha"), guard global exigindo sessão em quase tudo, isolamento real entre paróquias
   (R7) e Conselho implementado de verdade (R8) — ver seção "Isolamento por paróquia" abaixo e
   `server/CLAUDE.md` pro padrão de guard/rota. `paroquiaId` não é mais aceito de nenhum
