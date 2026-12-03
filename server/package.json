@@ -18,7 +18,8 @@
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:seed:e2e": "ts-node prisma/seed-e2e.ts",
     "prisma:seed:bootstrap-conselho": "ts-node prisma/seed-bootstrap-conselho.ts",
-    "prisma:import-fichas": "ts-node prisma/import-fichas-csv.ts"
+    "prisma:import-fichas": "ts-node prisma/import-fichas-csv.ts",
+    "prisma:seed:paroquia-teste": "ts-node prisma/seed-paroquia-teste.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1134.0",
