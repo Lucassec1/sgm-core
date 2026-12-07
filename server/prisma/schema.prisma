@@ -324,6 +324,7 @@ model Equipe {
   cargos           Cargo[]
   vagas            VagaMontagem[]
   servicosExternos ServicoExterno[]
+  observacoes      ObservacaoMontagem[]
 }
 
 // Cargo dentro de uma equipe (ex.: Coordenação, Apoio, Componentes, Pilotos...).
@@ -421,9 +422,14 @@ model ObservacaoMontagem {
 
   texto String
 
+  // Observação sobre uma equipe específica; vazio = sobre a montagem inteira.
+  equipeId String?
+  equipe   Equipe? @relation(fields: [equipeId], references: [id])
+
   createdAt DateTime @default(now())
 
   @@index([montagemId])
+  @@index([equipeId])
 }
 
 // Instância de um Cargo dentro de uma Montagem específica — quantidades
