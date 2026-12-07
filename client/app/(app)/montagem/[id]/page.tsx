@@ -2,7 +2,12 @@
 
 import { use, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAlocacoes, useListaSubstituicao, useMontagem } from '@/lib/hooks/use-montagens';
+import {
+  useAlocacoes,
+  useListaSubstituicao,
+  useMontagem,
+  useObservacoesConselho,
+} from '@/lib/hooks/use-montagens';
 import { agruparVagasPorEquipe } from '@/lib/utils';
 import { ControleConvitesSection } from '@/components/montagem/controle-convites-section';
 import { EditarTamanhoEncontroDialog } from '@/components/montagem/editar-tamanho-encontro-dialog';
@@ -17,7 +22,7 @@ import { LogAtividadeDrawer } from '@/components/montagem/log-atividade-drawer';
 import { ObservacoesConselhoCard } from '@/components/montagem/observacoes-conselho-card';
 import { OfflineBanner } from '@/components/montagem/offline-banner';
 import { ResumoEncontroCard } from '@/components/montagem/resumo-encontro-card';
-import type { Alocacao } from '@/lib/types';
+import type { Alocacao, ObservacaoConselho } from '@/lib/types';
 import { MontagemStatusBadge } from '@/components/montagem/montagem-status-badge';
 import { MetaLista, PageHeader } from '@/components/page-header';
 
@@ -26,6 +31,7 @@ export default function MontagemDetailPage({ params }: { params: Promise<{ id: s
   const { data: montagem, isLoading, isError } = useMontagem(id);
   const { data: alocacoes } = useAlocacoes(id);
   const { data: listaSubstituicao } = useListaSubstituicao(id);
+  const { data: observacoes } = useObservacoesConselho(id);
   const [equipeSelecionadaId, setEquipeSelecionadaId] = useState<string | null>(null);
 
   if (isLoading) return <p className="p-6 text-sm text-muted-foreground">Carregando…</p>;
@@ -42,6 +48,14 @@ export default function MontagemDetailPage({ params }: { params: Promise<{ id: s
     const lista = alocacoesPorVaga.get(alocacao.vagaMontagemId) ?? [];
     lista.push(alocacao);
     alocacoesPorVaga.set(alocacao.vagaMontagemId, lista);
+  }
+  // Observações do Conselho por equipe — o card mostra a contagem, o drawer mostra o texto.
+  const observacoesPorEquipe = new Map<string, ObservacaoConselho[]>();
+  for (const observacao of observacoes ?? []) {
+    if (!observacao.equipeId) continue;
+    const lista = observacoesPorEquipe.get(observacao.equipeId) ?? [];
+    lista.push(observacao);
+    observacoesPorEquipe.set(observacao.equipeId, lista);
   }
 
   const grupoCirculos = gruposPorEquipe.find((vagas) => vagas[0].equipe.ehCirculos);
@@ -113,6 +127,7 @@ export default function MontagemDetailPage({ params }: { params: Promise<{ id: s
                 key={vagas[0].equipeId}
                 vagas={vagas}
                 alocacoes={vagas.flatMap((v) => alocacoesPorVaga.get(v.id) ?? [])}
+                totalObservacoes={observacoesPorEquipe.get(vagas[0].equipeId)?.length ?? 0}
                 onClick={() => setEquipeSelecionadaId(vagas[0].equipeId)}
               />
             ))}
@@ -165,6 +180,7 @@ export default function MontagemDetailPage({ params }: { params: Promise<{ id: s
           todasAlocacoes={alocacoes ?? []}
           encontroAnterior={montagem.numeroEncontro - 1}
           readOnly={montagem.status === 'FINALIZADA'}
+          observacoes={observacoesPorEquipe.get(equipeSelecionadaId)}
           open={!!equipeSelecionadaId}
           onOpenChange={(open) => !open && setEquipeSelecionadaId(null)}
         />

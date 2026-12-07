@@ -2,6 +2,8 @@
 
 import { MessageSquareText } from 'lucide-react';
 
+import { EquipeIcon } from '@/components/equipes/equipe-icon';
+
 import { Card, CardContent } from '@/components/ui/card';
 import { useObservacoesConselho } from '@/lib/hooks/use-montagens';
 import type { ObservacaoConselho } from '@/lib/types';
@@ -46,9 +48,25 @@ export function ObservacoesConselhoCard({ montagemId }: { montagemId: string }) 
   );
 }
 
-function Observacao({ observacao }: { observacao: ObservacaoConselho }) {
+// Exportada pro drawer da equipe, que mostra as observações daquela equipe do mesmo jeito.
+export function Observacao({
+  observacao,
+  mostrarEquipe = true,
+}: {
+  observacao: ObservacaoConselho;
+  mostrarEquipe?: boolean;
+}) {
   return (
     <div className="space-y-1.5 border-l-2 pl-3 text-sm">
+      {mostrarEquipe && observacao.equipe && (
+        <p
+          data-testid="etiqueta-equipe"
+          className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground"
+        >
+          <EquipeIcon slug={observacao.equipe.slug} nome={observacao.equipe.nome} size={14} />
+          {observacao.equipe.nome}
+        </p>
+      )}
       <p className="whitespace-pre-wrap leading-relaxed">{observacao.texto}</p>
       <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
         <span className="font-bold">{observacao.usuario.nome ?? 'Conselho'}</span>

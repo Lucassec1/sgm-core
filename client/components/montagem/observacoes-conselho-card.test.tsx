@@ -59,4 +59,36 @@ describe('ObservacoesConselhoCard', () => {
     render(<ObservacoesConselhoCard montagemId="m42" />);
     expect(mockHook).toHaveBeenCalledWith('m42');
   });
+
+  it('observação de equipe mostra o nome da equipe antes do texto', () => {
+    comDados([
+      {
+        id: 'o1',
+        texto: 'Canto precisa de mais vozes',
+        createdAt: '2026-12-07T20:00:00Z',
+        usuario: { nome: 'Ana' },
+        equipeId: 'eq-1',
+        equipe: { id: 'eq-1', nome: 'Eq. de Canto', slug: 'canto' },
+      },
+    ]);
+    render(<ObservacoesConselhoCard montagemId="m1" />);
+    const etiqueta = screen.getByText('Eq. de Canto');
+    const texto = screen.getByText('Canto precisa de mais vozes');
+    expect(etiqueta.compareDocumentPosition(texto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('observação geral não mostra etiqueta de equipe', () => {
+    comDados([
+      {
+        id: 'o1',
+        texto: 'Montagem equilibrada',
+        createdAt: '2026-12-07T20:00:00Z',
+        usuario: { nome: 'Ana' },
+        equipeId: null,
+        equipe: null,
+      },
+    ]);
+    render(<ObservacoesConselhoCard montagemId="m1" />);
+    expect(screen.queryByTestId('etiqueta-equipe')).not.toBeInTheDocument();
+  });
 });

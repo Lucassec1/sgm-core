@@ -18,7 +18,8 @@ import { ApiError } from '@/lib/api-client';
 import { useUpdateAlocacao } from '@/lib/hooks/use-montagens';
 import { AvisosRegrasDialog } from './avisos-regras-dialog';
 import { VagaAlocacoes } from './vaga-alocacoes';
-import type { Alocacao, VagaMontagem } from '@/lib/types';
+import { Observacao } from './observacoes-conselho-card';
+import type { Alocacao, ObservacaoConselho, VagaMontagem } from '@/lib/types';
 import { nomeAlocacao } from '@/lib/montagem';
 
 // Drawer lateral de distribuição de uma equipe (docs/ux-e-fluxos.md, seção 3) — mantém o
@@ -33,6 +34,7 @@ export function EquipeDrawer({
   todasAlocacoes,
   encontroAnterior,
   readOnly = false,
+  observacoes = [],
   open,
   onOpenChange,
 }: {
@@ -44,6 +46,8 @@ export function EquipeDrawer({
   todasAlocacoes: Alocacao[];
   encontroAnterior: number;
   readOnly?: boolean;
+  // Observações do Conselho sobre esta equipe (R8) — só leitura pra paróquia.
+  observacoes?: ObservacaoConselho[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -114,6 +118,14 @@ export function EquipeDrawer({
         </SheetHeader>
 
         <div className="mt-6 space-y-6">
+          {observacoes.length > 0 && (
+            <section className="space-y-3 rounded-md border p-3">
+              <h3 className="text-sm font-bold">Observações do Conselho</h3>
+              {observacoes.map((observacao) => (
+                <Observacao key={observacao.id} observacao={observacao} mostrarEquipe={false} />
+              ))}
+            </section>
+          )}
           {vagas.map((vaga) => (
             <div key={vaga.id}>
               <VagaAlocacoes
