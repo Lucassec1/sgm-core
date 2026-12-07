@@ -212,6 +212,38 @@ describe('ConselhoService', () => {
       );
     });
   });
+  describe('quadrantes', () => {
+    it('listarQuadrantes confere a montagem e delega pro QuadrantesService.listar', async () => {
+      prisma.montagem.findUnique.mockResolvedValue({ id: MONTAGEM_ID });
+      quadrantes.listar.mockResolvedValue([{ id: 'q1' }]);
+
+      await expect(service.listarQuadrantes(MONTAGEM_ID)).resolves.toEqual([{ id: 'q1' }]);
+      expect(quadrantes.listar).toHaveBeenCalledWith(MONTAGEM_ID);
+    });
+
+    it('listarQuadrantes de montagem inexistente → NotFoundException, sem listar', async () => {
+      prisma.montagem.findUnique.mockResolvedValue(null);
+      await expect(service.listarQuadrantes(MONTAGEM_ID)).rejects.toThrow(NotFoundException);
+      expect(quadrantes.listar).not.toHaveBeenCalled();
+    });
+
+    it('baixarQuadrante delega pro paraDownload(montagemId, quadranteId)', async () => {
+      prisma.montagem.findUnique.mockResolvedValue({ id: MONTAGEM_ID });
+      const arquivo = { registro: { id: 'q1' }, stream: 'stream' };
+      quadrantes.paraDownload.mockResolvedValue(arquivo);
+
+      await expect(service.baixarQuadrante(MONTAGEM_ID, 'q1')).resolves.toBe(arquivo);
+      expect(quadrantes.paraDownload).toHaveBeenCalledWith(MONTAGEM_ID, 'q1');
+    });
+
+    it('baixarQuadrante com id de outra montagem propaga NotFoundException', async () => {
+      prisma.montagem.findUnique.mockResolvedValue({ id: MONTAGEM_ID });
+      quadrantes.paraDownload.mockRejectedValue(new NotFoundException());
+      await expect(service.baixarQuadrante(MONTAGEM_ID, 'q-de-outra')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
 });
 
 describe('CreateObservacaoDto', () => {

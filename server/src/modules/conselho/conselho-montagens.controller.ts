@@ -8,10 +8,12 @@ import {
   Post,
   Query,
   Req,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { RoleUsuario } from '@prisma/client';
 import { ConselhoService } from './conselho.service';
 import { QueryConselhoMontagensDto } from './dto/query-conselho-montagens.dto';
@@ -63,5 +65,24 @@ export class ConselhoMontagensController {
     @Req() req: Request & { user: UsuarioAutenticado },
   ) {
     return this.conselhoService.apagarObservacao(id, observacaoId, req.user.id);
+  }
+
+  @Get(':id/quadrantes')
+  listarQuadrantes(@Param('id') id: string) {
+    return this.conselhoService.listarQuadrantes(id);
+  }
+
+  @Get(':id/quadrantes/:quadranteId/download')
+  async baixarQuadrante(
+    @Param('id') id: string,
+    @Param('quadranteId') quadranteId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { registro, stream } = await this.conselhoService.baixarQuadrante(id, quadranteId);
+    res.set({
+      'Content-Type': registro.mimeType,
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(registro.nomeOriginal)}"`,
+    });
+    return new StreamableFile(stream);
   }
 }

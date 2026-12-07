@@ -109,6 +109,17 @@ export class ConselhoService {
     await this.registrarLog(montagemId, usuarioId, 'APAGOU_OBSERVACAO', observacao.equipe?.nome);
   }
 
+  // Quadrantes: o Conselho só lista e baixa (R8) — enviar e apagar continuam com a paróquia.
+  async listarQuadrantes(montagemId: string) {
+    await this.obterMontagem(montagemId);
+    return this.quadrantes.listar(montagemId);
+  }
+
+  async baixarQuadrante(montagemId: string, quadranteId: string) {
+    await this.obterMontagem(montagemId);
+    return this.quadrantes.paraDownload(montagemId, quadranteId);
+  }
+
   // R9: toda alteração na montagem entra no log, com o nome da conta de Conselho.
   private async registrarLog(
     montagemId: string,
