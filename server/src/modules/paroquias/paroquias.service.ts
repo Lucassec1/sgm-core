@@ -23,11 +23,18 @@ export class ParoquiasService {
           where: { role: RoleUsuario.PAROQUIA },
           select: { id: true, login: true, ativo: true, senhaHash: true },
         },
+        // Lista de Paróquias do Conselho mostra o encontro em andamento de cada uma.
+        montagens: {
+          where: { status: 'EM_ANDAMENTO' },
+          select: { id: true, numeroEncontro: true },
+          take: 1,
+        },
       },
     });
     // O hash nunca sai daqui — só o fato de já existir senha (primeiro acesso feito ou não).
-    return paroquias.map(({ usuarios, ...paroquia }) => ({
+    return paroquias.map(({ usuarios, montagens, ...paroquia }) => ({
       ...paroquia,
+      encontroEmAndamento: montagens[0] ?? null,
       usuarios: usuarios.map(({ senhaHash, ...usuario }) => ({
         ...usuario,
         aguardandoPrimeiroAcesso: !senhaHash,
