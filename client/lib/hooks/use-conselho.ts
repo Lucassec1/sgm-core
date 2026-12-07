@@ -8,6 +8,13 @@ export function useConselhoMontagens(params: { paroquiaId?: string; status?: str
   });
 }
 
+export function useConselhoVisaoGeral() {
+  return useQuery({
+    queryKey: ['conselho', 'visao-geral'],
+    queryFn: () => apiClient.conselhoVisaoGeral(),
+  });
+}
+
 export function useConselhoMontagem(id: string | undefined) {
   return useQuery({
     queryKey: ['conselho', 'montagens', id],
