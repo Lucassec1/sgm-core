@@ -64,8 +64,9 @@ Três blocos, nessa ordem:
    - a barra de preenchimento (`Progress`) e "123 de 179 aceitos". Embaixo, menor:
      "+20 convidados ou em rascunho" quando houver;
    - "Círculos fechados" (✓) ou "Círculos em aberto";
-   - a última movimentação: "última movimentação há 2 dias" (`formatDistanceToNow` relativo, ou o
-     equivalente com `Intl.RelativeTimeFormat`). "Sem movimentação" quando o log estiver vazio;
+   - a última movimentação: "última movimentação há 2 dias" (`Intl.RelativeTimeFormat('pt-BR')`,
+     em dias; menos de 1 dia vira "hoje"; o projeto não tem date-fns e não precisa). "Sem
+     movimentação" quando o log estiver vazio;
    - as observações do Conselho, quando houver ("3 observações do Conselho");
    - o botão "Abrir montagem", que leva a `/conselho/montagem/{id}`.
 
