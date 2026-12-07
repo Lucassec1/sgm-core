@@ -1,5 +1,11 @@
-import type { Alocacao, Montagem, VagaMontagem } from '../types';
-import { buildQuery, request } from './request';
+import type {
+  Alocacao,
+  Montagem,
+  ObservacaoConselho,
+  QuadranteArquivo,
+  VagaMontagem,
+} from '../types';
+import { API_URL, buildQuery, request } from './request';
 
 export interface ParoquiaComConta {
   id: string;
@@ -96,15 +102,29 @@ export const conselhoApi = {
   },
 
   conselhoListObservacoes(montagemId: string) {
-    return request<
-      { id: string; texto: string; createdAt: string; usuario: { nome: string | null } }[]
-    >(`/conselho/montagens/${montagemId}/observacoes`);
+    return request<ObservacaoConselho[]>(`/conselho/montagens/${montagemId}/observacoes`);
   },
 
-  conselhoCriarObservacao(montagemId: string, texto: string) {
-    return request<{ id: string }>(`/conselho/montagens/${montagemId}/observacoes`, {
+  // Sem equipeId, a observação é sobre a montagem inteira.
+  conselhoCriarObservacao(montagemId: string, data: { texto: string; equipeId?: string }) {
+    return request<ObservacaoConselho>(`/conselho/montagens/${montagemId}/observacoes`, {
       method: 'POST',
-      body: JSON.stringify({ texto }),
+      body: JSON.stringify(data),
     });
+  },
+
+  conselhoApagarObservacao(montagemId: string, observacaoId: string) {
+    return request<void>(`/conselho/montagens/${montagemId}/observacoes/${observacaoId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Quadrantes: o Conselho só lista e baixa (R8).
+  conselhoListQuadrantes(montagemId: string) {
+    return request<QuadranteArquivo[]>(`/conselho/montagens/${montagemId}/quadrantes`);
+  },
+
+  conselhoQuadranteDownloadUrl(montagemId: string, id: string) {
+    return `${API_URL}/conselho/montagens/${montagemId}/quadrantes/${id}/download`;
   },
 };

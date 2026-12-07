@@ -337,8 +337,18 @@ describe('apiClient', () => {
       ],
       [
         'conselhoCriarObservacao',
-        () => apiClient.conselhoCriarObservacao('m1', 'texto'),
+        () => apiClient.conselhoCriarObservacao('m1', { texto: 'texto', equipeId: 'eq-1' }),
         { method: 'POST', path: '/conselho/montagens/m1/observacoes' },
+      ],
+      [
+        'conselhoApagarObservacao',
+        () => apiClient.conselhoApagarObservacao('m1', 'o1'),
+        { method: 'DELETE', path: '/conselho/montagens/m1/observacoes/o1' },
+      ],
+      [
+        'conselhoListQuadrantes',
+        () => apiClient.conselhoListQuadrantes('m1'),
+        { method: 'GET', path: '/conselho/montagens/m1/quadrantes' },
       ],
     ];
 

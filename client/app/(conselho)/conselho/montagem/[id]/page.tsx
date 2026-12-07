@@ -1,17 +1,11 @@
 'use client';
 
-import { use, useState } from 'react';
-import { toast } from 'sonner';
+import { use } from 'react';
 import { EquipeIcon } from '@/components/equipes/equipe-icon';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { agruparVagasPorEquipe } from '@/lib/utils';
-import {
-  useConselhoMontagem,
-  useConselhoObservacoes,
-  useCriarObservacao,
-} from '@/lib/hooks/use-conselho';
+import { useConselhoMontagem, useConselhoObservacoes } from '@/lib/hooks/use-conselho';
+import { ObservacoesMontagemPanel } from '@/components/conselho/observacoes-montagem-panel';
 import type { Alocacao, VagaMontagem } from '@/lib/types';
 import { MetaLista, PageHeader } from '@/components/page-header';
 import { nomeAlocacao } from '@/lib/montagem';
@@ -22,6 +16,7 @@ import { nomeAlocacao } from '@/lib/montagem';
 export default function ConselhoMontagemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: montagem, isLoading, isError } = useConselhoMontagem(id);
+  const observacoes = useConselhoObservacoes(id);
 
   if (isLoading) return <p className="p-6 text-sm text-muted-foreground">Carregando…</p>;
   if (isError || !montagem)
@@ -57,7 +52,11 @@ export default function ConselhoMontagemPage({ params }: { params: Promise<{ id:
         ))}
       </div>
 
-      <ObservacoesPanel montagemId={id} />
+      <ObservacoesMontagemPanel
+        montagemId={id}
+        observacoes={observacoes.data ?? []}
+        isLoading={observacoes.isLoading}
+      />
     </div>
   );
 }
@@ -92,63 +91,6 @@ function BlocoEquipe({ vagas }: { vagas: (VagaMontagem & { alocacoes: Alocacao[]
             )}
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-// R8 — "pode deixar observações… toda observação exibe o nome de quem a registrou". O nome
-// nunca é digitado aqui: vem sempre do backend, a partir de quem está autenticado.
-function ObservacoesPanel({ montagemId }: { montagemId: string }) {
-  const { data: observacoes, isLoading } = useConselhoObservacoes(montagemId);
-  const criarObservacao = useCriarObservacao(montagemId);
-  const [texto, setTexto] = useState('');
-
-  return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <h2 className="text-sm font-semibold">Observações do Conselho</h2>
-
-      <div className="space-y-3">
-        {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-        {observacoes?.map((observacao) => (
-          <div key={observacao.id} className="text-sm">
-            <p>{observacao.texto}</p>
-            <p className="text-xs text-muted-foreground">
-              {observacao.usuario.nome ?? 'Conselho'} ·{' '}
-              {new Date(observacao.createdAt).toLocaleString('pt-BR')}
-            </p>
-          </div>
-        ))}
-        {observacoes?.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nenhuma observação registrada ainda.</p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Textarea
-          placeholder="Deixar uma observação ou sugestão pra essa montagem…"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-        />
-        <Button
-          size="sm"
-          disabled={!texto.trim() || criarObservacao.isPending}
-          onClick={() => {
-            criarObservacao.mutate(texto, {
-              onSuccess: () => {
-                setTexto('');
-                toast.success('Observação registrada.');
-              },
-              onError: (err) => {
-                toast.error(
-                  err instanceof Error ? err.message : 'Não foi possível enviar a observação.',
-                );
-              },
-            });
-          }}
-        >
-          Enviar observação
-        </Button>
       </div>
     </div>
   );
