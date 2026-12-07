@@ -11,6 +11,7 @@ export interface ParoquiaComConta {
   id: string;
   nome: string;
   usuarios: { id: string; login: string; ativo: boolean; aguardandoPrimeiroAcesso: boolean }[];
+  encontroEmAndamento?: { id: string; numeroEncontro: number } | null;
 }
 
 // Visão geral do Conselho: andamento de cada encontro em andamento (só contagens — R8).
