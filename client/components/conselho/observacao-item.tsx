@@ -47,10 +47,9 @@ export function ObservacaoItem({
             variant="destructive"
             className="h-7"
             disabled={apagando}
-            onClick={() => {
-              onApagar();
-              setConfirmando(false);
-            }}
+            // A confirmação fica aberta até a observação sumir da lista: fechar aqui traria o
+            // "Apagar" de volta antes do refetch, e um segundo clique mandaria outro DELETE.
+            onClick={onApagar}
           >
             Sim
           </Button>

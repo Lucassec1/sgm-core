@@ -105,7 +105,11 @@ export class ConselhoService {
     if (!observacao || observacao.montagemId !== montagemId || observacao.usuarioId !== usuarioId) {
       throw new NotFoundException('Observação não encontrada');
     }
-    await this.prisma.observacaoMontagem.delete({ where: { id: observacaoId } });
+    // Condicional: se outra aba apagou entre a leitura e aqui, vira 404 em vez de erro do Prisma.
+    const { count } = await this.prisma.observacaoMontagem.deleteMany({
+      where: { id: observacaoId, montagemId, usuarioId },
+    });
+    if (!count) throw new NotFoundException('Observação não encontrada');
     await this.registrarLog(montagemId, usuarioId, 'APAGOU_OBSERVACAO', observacao.equipe?.nome);
   }
 

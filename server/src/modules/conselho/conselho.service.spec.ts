@@ -21,7 +21,7 @@ function criarPrismaMock() {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn(),
       create: jest.fn().mockResolvedValue({ id: 'o-nova' }),
-      delete: jest.fn(),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     equipe: { findUnique: jest.fn() },
     usuario: { findUnique: jest.fn().mockResolvedValue({ nome: 'Fulana' }) },
@@ -180,7 +180,9 @@ describe('ConselhoService', () => {
 
       await service.apagarObservacao(MONTAGEM_ID, 'o1', 'u1');
 
-      expect(prisma.observacaoMontagem.delete).toHaveBeenCalledWith({ where: { id: 'o1' } });
+      expect(prisma.observacaoMontagem.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'o1', montagemId: MONTAGEM_ID, usuarioId: 'u1' },
+      });
       expect(logAtividade.registrar).toHaveBeenCalledWith(
         MONTAGEM_ID,
         'Fulana',
@@ -194,7 +196,7 @@ describe('ConselhoService', () => {
       await expect(service.apagarObservacao(MONTAGEM_ID, 'o1', 'u2')).rejects.toThrow(
         NotFoundException,
       );
-      expect(prisma.observacaoMontagem.delete).not.toHaveBeenCalled();
+      expect(prisma.observacaoMontagem.deleteMany).not.toHaveBeenCalled();
     });
 
     it('observação de outra montagem → NotFoundException', async () => {
@@ -202,7 +204,16 @@ describe('ConselhoService', () => {
       await expect(service.apagarObservacao('outra-montagem', 'o1', 'u1')).rejects.toThrow(
         NotFoundException,
       );
-      expect(prisma.observacaoMontagem.delete).not.toHaveBeenCalled();
+      expect(prisma.observacaoMontagem.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('apagada por outra aba entre a leitura e o delete → NotFoundException, sem log', async () => {
+      prisma.observacaoMontagem.findUnique.mockResolvedValue(minha);
+      prisma.observacaoMontagem.deleteMany.mockResolvedValue({ count: 0 });
+      await expect(service.apagarObservacao(MONTAGEM_ID, 'o1', 'u1')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(logAtividade.registrar).not.toHaveBeenCalled();
     });
 
     it('já apagada → NotFoundException', async () => {
