@@ -294,7 +294,14 @@ describe('ResumoMontagemService', () => {
 
       expect(prisma.observacaoMontagem.findMany).toHaveBeenCalledWith({
         where: { montagemId: MONTAGEM_ID },
-        select: { id: true, texto: true, createdAt: true, usuario: { select: { nome: true } } },
+        select: {
+          id: true,
+          texto: true,
+          createdAt: true,
+          equipeId: true,
+          equipe: { select: { id: true, nome: true, slug: true } },
+          usuario: { select: { nome: true } },
+        },
         orderBy: { createdAt: 'desc' },
       });
       expect(resultado).toEqual(observacoes);

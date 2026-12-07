@@ -1,27 +1,26 @@
 'use client';
 
 import { use, useState } from 'react';
-import { toast } from 'sonner';
-import { EquipeIcon } from '@/components/equipes/equipe-icon';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { agruparVagasPorEquipe } from '@/lib/utils';
-import {
-  useConselhoMontagem,
-  useConselhoObservacoes,
-  useCriarObservacao,
-} from '@/lib/hooks/use-conselho';
+import { useConselhoMontagem, useConselhoObservacoes } from '@/lib/hooks/use-conselho';
+import { BlocoEquipeConselho } from '@/components/conselho/bloco-equipe-conselho';
+import { ObservacoesEquipeSheet } from '@/components/conselho/observacoes-equipe-sheet';
+import { ObservacoesMontagemPanel } from '@/components/conselho/observacoes-montagem-panel';
+import { QuadrantesSection } from '@/components/montagem/quadrantes-section';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Alocacao, VagaMontagem } from '@/lib/types';
 import { MetaLista, PageHeader } from '@/components/page-header';
-import { nomeAlocacao } from '@/lib/montagem';
 
 // Visão read-only do Conselho (R8) — mostra TODOS os status de alocação (não só ACEITO, ao
-// diferença do quadro da paróquia, aqui não há edição — só leitura e observações).
+// diferença do quadro da paróquia, aqui não há edição — só leitura, observações e quadrantes).
+
+type VagaComAlocacoes = VagaMontagem & { alocacoes: Alocacao[] };
 
 export default function ConselhoMontagemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: montagem, isLoading, isError } = useConselhoMontagem(id);
+  const observacoes = useConselhoObservacoes(id);
+  const [equipeAbertaId, setEquipeAbertaId] = useState<string | null>(null);
 
   if (isLoading) return <p className="p-6 text-sm text-muted-foreground">Carregando…</p>;
   if (isError || !montagem)
@@ -31,7 +30,14 @@ export default function ConselhoMontagemPage({ params }: { params: Promise<{ id:
       </p>
     );
 
-  const gruposPorEquipe = agruparVagasPorEquipe(montagem.vagas as VagaMontagem[]);
+  const gruposPorEquipe = agruparVagasPorEquipe(
+    montagem.vagas as VagaMontagem[],
+  ) as VagaComAlocacoes[][];
+  const todasObservacoes = observacoes.data ?? [];
+  const observacoesDa = (equipeId: string) =>
+    todasObservacoes.filter((o) => o.equipeId === equipeId);
+  const equipeAberta = gruposPorEquipe.find((vagas) => vagas[0].equipeId === equipeAbertaId)?.[0]
+    .equipe;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-6">
@@ -48,108 +54,45 @@ export default function ConselhoMontagemPage({ params }: { params: Promise<{ id:
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {gruposPorEquipe.map((vagas) => (
-          <BlocoEquipe
-            key={vagas[0].equipeId}
-            vagas={vagas as (VagaMontagem & { alocacoes: Alocacao[] })[]}
+      <Tabs defaultValue="encontro">
+        <TabsList>
+          <TabsTrigger value="encontro">Encontro</TabsTrigger>
+          <TabsTrigger value="quadrantes">Quadrantes</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="encontro" className="space-y-8">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {gruposPorEquipe.map((vagas) => (
+              <BlocoEquipeConselho
+                key={vagas[0].equipeId}
+                vagas={vagas}
+                totalObservacoes={observacoesDa(vagas[0].equipeId).length}
+                onAbrirObservacoes={() => setEquipeAbertaId(vagas[0].equipeId)}
+              />
+            ))}
+          </div>
+
+          <ObservacoesMontagemPanel
+            montagemId={id}
+            observacoes={todasObservacoes}
+            isLoading={observacoes.isLoading}
           />
-        ))}
-      </div>
+        </TabsContent>
 
-      <ObservacoesPanel montagemId={id} />
-    </div>
-  );
-}
+        <TabsContent value="quadrantes">
+          <QuadrantesSection montagemId={id} fonte="conselho" />
+        </TabsContent>
+      </Tabs>
 
-function BlocoEquipe({ vagas }: { vagas: (VagaMontagem & { alocacoes: Alocacao[] })[] }) {
-  const { equipe } = vagas[0];
-  const cargos = [...vagas].sort((a, b) => a.cargo.ordem - b.cargo.ordem);
-
-  return (
-    <div className="rounded-lg border p-4">
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-        <EquipeIcon slug={equipe.slug} nome={equipe.nome} size={20} />
-        {equipe.nome}
-      </h2>
-      <div className="space-y-2">
-        {cargos.map((vaga) => (
-          <div key={vaga.id} className="text-sm">
-            <span className="font-medium">{vaga.cargo.nome}:</span>{' '}
-            {vaga.alocacoes.length > 0 ? (
-              <span className="space-x-1">
-                {vaga.alocacoes.map((alocacao) => (
-                  <Badge
-                    key={alocacao.id}
-                    variant={alocacao.status === 'ACEITO' ? 'sucesso' : 'neutro'}
-                  >
-                    {nomeAlocacao(alocacao)}
-                  </Badge>
-                ))}
-              </span>
-            ) : (
-              <span className="italic text-muted-foreground">a confirmar</span>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// R8 — "pode deixar observações… toda observação exibe o nome de quem a registrou". O nome
-// nunca é digitado aqui: vem sempre do backend, a partir de quem está autenticado.
-function ObservacoesPanel({ montagemId }: { montagemId: string }) {
-  const { data: observacoes, isLoading } = useConselhoObservacoes(montagemId);
-  const criarObservacao = useCriarObservacao(montagemId);
-  const [texto, setTexto] = useState('');
-
-  return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <h2 className="text-sm font-semibold">Observações do Conselho</h2>
-
-      <div className="space-y-3">
-        {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-        {observacoes?.map((observacao) => (
-          <div key={observacao.id} className="text-sm">
-            <p>{observacao.texto}</p>
-            <p className="text-xs text-muted-foreground">
-              {observacao.usuario.nome ?? 'Conselho'} ·{' '}
-              {new Date(observacao.createdAt).toLocaleString('pt-BR')}
-            </p>
-          </div>
-        ))}
-        {observacoes?.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nenhuma observação registrada ainda.</p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Textarea
-          placeholder="Deixar uma observação ou sugestão pra essa montagem…"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+      {equipeAberta && (
+        <ObservacoesEquipeSheet
+          montagemId={id}
+          equipe={equipeAberta}
+          observacoes={observacoesDa(equipeAberta.id)}
+          open
+          onOpenChange={(open) => !open && setEquipeAbertaId(null)}
         />
-        <Button
-          size="sm"
-          disabled={!texto.trim() || criarObservacao.isPending}
-          onClick={() => {
-            criarObservacao.mutate(texto, {
-              onSuccess: () => {
-                setTexto('');
-                toast.success('Observação registrada.');
-              },
-              onError: (err) => {
-                toast.error(
-                  err instanceof Error ? err.message : 'Não foi possível enviar a observação.',
-                );
-              },
-            });
-          }}
-        >
-          Enviar observação
-        </Button>
-      </div>
+      )}
     </div>
   );
 }

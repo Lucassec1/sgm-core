@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api-client';
+import { useConselhoQuadrantes } from '@/lib/hooks/use-conselho';
 import { useDeleteQuadrante, useQuadrantes, useUploadQuadrante } from '@/lib/hooks/use-montagens';
 
 const NUMERO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -18,17 +19,24 @@ function formatarTamanho(bytes: number) {
 
 // Aba Quadrantes (docs/requisitos.md, 2.3) — só anexo de PDF da Eq. da Gráfica, sem campos
 // cadastráveis. Upload e download; o binário fica no server, aqui é a lista + ações.
+// `fonte="conselho"`: mesma lista pela rota do Conselho, só pra baixar (R8).
 export function QuadrantesSection({
   montagemId,
-  readOnly = false,
+  readOnly: readOnlyProp = false,
+  fonte = 'paroquia',
 }: {
   montagemId: string;
   readOnly?: boolean;
+  fonte?: 'paroquia' | 'conselho';
 }) {
+  const doConselho = fonte === 'conselho';
+  const readOnly = readOnlyProp || doConselho;
   const inputRef = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const { data: arquivos, isLoading } = useQuadrantes(montagemId);
+  const daParoquia = useQuadrantes(doConselho ? undefined : montagemId);
+  const daConselho = useConselhoQuadrantes(doConselho ? montagemId : undefined);
+  const { data: arquivos, isLoading } = doConselho ? daConselho : daParoquia;
   const upload = useUploadQuadrante(montagemId);
   const remover = useDeleteQuadrante(montagemId);
 
@@ -91,7 +99,9 @@ export function QuadrantesSection({
       {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
       {arquivos && arquivos.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          Nenhum quadrante enviado. Quando a Equipe da Gráfica tiver os PDFs, envie aqui.
+          {doConselho
+            ? 'A paróquia ainda não anexou quadrantes a este encontro.'
+            : 'Nenhum quadrante enviado. Quando a Equipe da Gráfica tiver os PDFs, envie aqui.'}
         </p>
       )}
 
@@ -109,7 +119,11 @@ export function QuadrantesSection({
                 </p>
               </div>
               <a
-                href={apiClient.quadranteDownloadUrl(montagemId, a.id)}
+                href={
+                  doConselho
+                    ? apiClient.conselhoQuadranteDownloadUrl(montagemId, a.id)
+                    : apiClient.quadranteDownloadUrl(montagemId, a.id)
+                }
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs hover:bg-accent"
               >
                 <Download className="h-3.5 w-3.5" />

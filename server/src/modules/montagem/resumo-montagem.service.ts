@@ -26,7 +26,14 @@ export class ResumoMontagemService {
     await garantirMontagemDaParoquia(this.prisma, montagemId, paroquiaId);
     return this.prisma.observacaoMontagem.findMany({
       where: { montagemId },
-      select: { id: true, texto: true, createdAt: true, usuario: { select: { nome: true } } },
+      select: {
+        id: true,
+        texto: true,
+        createdAt: true,
+        equipeId: true,
+        equipe: { select: { id: true, nome: true, slug: true } },
+        usuario: { select: { nome: true } },
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

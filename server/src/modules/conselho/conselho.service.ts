@@ -1,6 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { LogAtividadeService } from '../montagem/log-atividade.service';
+import { QuadrantesService } from '../montagem/quadrantes.service';
 import { QueryConselhoMontagensDto } from './dto/query-conselho-montagens.dto';
+import { CreateObservacaoDto } from './dto/create-observacao.dto';
 
 // Leitura cross-paróquia de Montagem pro Conselho (R8: "acesso somente leitura... visualizar a
 // montagem em andamento em tempo real e as montagens finalizadas de qualquer paróquia... não
@@ -25,9 +28,18 @@ const VAGAS_INCLUDE = {
   },
 };
 
+const OBSERVACAO_INCLUDE = {
+  usuario: { select: { nome: true } },
+  equipe: { select: { id: true, nome: true, slug: true } },
+};
+
 @Injectable()
 export class ConselhoService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly logAtividade: LogAtividadeService,
+    private readonly quadrantes: QuadrantesService,
+  ) {}
 
   async listarMontagens(query: QueryConselhoMontagensDto) {
     const { paroquiaId, status, page = 1, pageSize = 20 } = query;
@@ -58,20 +70,76 @@ export class ConselhoService {
     return montagem;
   }
 
-  async listarObservacoes(montagemId: string) {
+  // `minha` diz ao client em quais mostrar "Apagar" — só quem escreveu apaga.
+  async listarObservacoes(montagemId: string, usuarioId: string) {
     await this.obterMontagem(montagemId);
-    return this.prisma.observacaoMontagem.findMany({
+    const observacoes = await this.prisma.observacaoMontagem.findMany({
       where: { montagemId },
-      include: { usuario: { select: { nome: true } } },
+      include: OBSERVACAO_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
+    return observacoes.map((o) => ({ ...o, minha: o.usuarioId === usuarioId }));
   }
 
-  async criarObservacao(montagemId: string, usuarioId: string, texto: string) {
+  async criarObservacao(montagemId: string, usuarioId: string, dto: CreateObservacaoDto) {
     await this.obterMontagem(montagemId);
-    return this.prisma.observacaoMontagem.create({
-      data: { montagemId, usuarioId, texto },
-      include: { usuario: { select: { nome: true } } },
+    const equipe = dto.equipeId
+      ? await this.prisma.equipe.findUnique({ where: { id: dto.equipeId } })
+      : null;
+    if (dto.equipeId && !equipe) throw new BadRequestException('Equipe não encontrada');
+
+    const observacao = await this.prisma.observacaoMontagem.create({
+      data: { montagemId, usuarioId, texto: dto.texto, equipeId: equipe?.id ?? null },
+      include: OBSERVACAO_INCLUDE,
     });
+    await this.registrarLog(montagemId, usuarioId, 'CRIOU_OBSERVACAO', equipe?.nome);
+    return { ...observacao, minha: true };
+  }
+
+  // De outra pessoa ou de outra montagem responde 404 — não revela que a observação existe.
+  async apagarObservacao(montagemId: string, observacaoId: string, usuarioId: string) {
+    const observacao = await this.prisma.observacaoMontagem.findUnique({
+      where: { id: observacaoId },
+      include: { equipe: { select: { nome: true } } },
+    });
+    if (!observacao || observacao.montagemId !== montagemId || observacao.usuarioId !== usuarioId) {
+      throw new NotFoundException('Observação não encontrada');
+    }
+    // Condicional: se outra aba apagou entre a leitura e aqui, vira 404 em vez de erro do Prisma.
+    const { count } = await this.prisma.observacaoMontagem.deleteMany({
+      where: { id: observacaoId, montagemId, usuarioId },
+    });
+    if (!count) throw new NotFoundException('Observação não encontrada');
+    await this.registrarLog(montagemId, usuarioId, 'APAGOU_OBSERVACAO', observacao.equipe?.nome);
+  }
+
+  // Quadrantes: o Conselho só lista e baixa (R8) — enviar e apagar continuam com a paróquia.
+  async listarQuadrantes(montagemId: string) {
+    await this.obterMontagem(montagemId);
+    return this.quadrantes.listar(montagemId);
+  }
+
+  async baixarQuadrante(montagemId: string, quadranteId: string) {
+    await this.obterMontagem(montagemId);
+    return this.quadrantes.paraDownload(montagemId, quadranteId);
+  }
+
+  // R9: toda alteração na montagem entra no log, com o nome da conta de Conselho.
+  private async registrarLog(
+    montagemId: string,
+    usuarioId: string,
+    acao: string,
+    equipeNome?: string,
+  ) {
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id: usuarioId },
+      select: { nome: true },
+    });
+    await this.logAtividade.registrar(
+      montagemId,
+      usuario?.nome ?? 'Conselho',
+      acao,
+      equipeNome ?? 'Montagem',
+    );
   }
 }

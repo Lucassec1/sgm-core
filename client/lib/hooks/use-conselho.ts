@@ -27,12 +27,34 @@ export function useConselhoObservacoes(montagemId: string | undefined) {
 export function useCriarObservacao(montagemId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (texto: string) => apiClient.conselhoCriarObservacao(montagemId, texto),
+    mutationFn: (data: { texto: string; equipeId?: string }) =>
+      apiClient.conselhoCriarObservacao(montagemId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['conselho', 'montagens', montagemId, 'observacoes'],
       });
     },
+  });
+}
+
+export function useApagarObservacao(montagemId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (observacaoId: string) =>
+      apiClient.conselhoApagarObservacao(montagemId, observacaoId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ['conselho', 'montagens', montagemId, 'observacoes'],
+      });
+    },
+  });
+}
+
+export function useConselhoQuadrantes(montagemId: string | undefined) {
+  return useQuery({
+    queryKey: ['conselho', 'montagens', montagemId, 'quadrantes'],
+    queryFn: () => apiClient.conselhoListQuadrantes(montagemId as string),
+    enabled: !!montagemId,
   });
 }
 

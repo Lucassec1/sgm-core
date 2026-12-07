@@ -8,7 +8,7 @@ const API = `http://localhost:${SERVER_PORT}`;
 // seed E2E. A montagem é criada pela API (o formulário já é coberto em montagem.spec.ts), numa
 // paróquia própria pra não depender da ordem dos specs.
 test.describe('Conselho e paróquia', () => {
-  test('dashboard mostra o encontro, Conselho comenta, paróquia lê e outra paróquia não vê', async ({
+  test('dashboard mostra o encontro, Conselho comenta (geral e por equipe), paróquia lê e outra paróquia não vê', async ({
     page,
     browser,
   }) => {
@@ -38,13 +38,49 @@ test.describe('Conselho e paróquia', () => {
     await conselho.getByPlaceholder(/Deixar uma observação/).fill(texto);
     await conselho.getByRole('button', { name: 'Enviar observação' }).click();
     await expect(conselho.getByText('Observação registrada.')).toBeVisible();
-    await contextoConselho.close();
 
     // A paróquia dona da montagem lê a observação
     await page.reload();
     await expect(page.getByText('Observações do Conselho')).toBeVisible();
     await expect(page.getByText(texto)).toBeVisible();
     await expect(page.getByText(CONSELHO_NOME, { exact: true })).toBeVisible();
+
+    // Conselho anota numa equipe; a paróquia vê a contagem no card, o texto no drawer e a
+    // etiqueta da equipe no card geral. Mesmo teste (sem login novo): o login tem limite de
+    // tentativas por minuto e a suíte inteira roda dentro dele.
+    const textoEquipe = 'Canto precisa de mais vozes';
+    const botaoAnotacao = conselho.getByRole('button', {
+      name: 'Observações da equipe Equipe do Canto',
+    });
+    await botaoAnotacao.click();
+    await conselho.getByPlaceholder('Nova observação sobre esta equipe…').fill(textoEquipe);
+    await conselho.getByRole('button', { name: 'Enviar observação' }).click();
+    await expect(conselho.getByText('Observação registrada.').first()).toBeVisible();
+    await conselho.keyboard.press('Escape');
+
+    await page.reload();
+    await expect(page.getByTitle('1 observação do Conselho')).toBeVisible();
+    await expect(page.getByTestId('etiqueta-equipe')).toHaveText('Equipe do Canto');
+    await page.getByRole('button', { name: /^Equipe do Canto:/ }).click();
+    await expect(page.getByRole('dialog').getByText(textoEquipe)).toBeVisible();
+
+    // Conselho apaga a própria observação da equipe
+    await botaoAnotacao.click();
+    await conselho.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click();
+    await conselho.getByRole('button', { name: 'Sim' }).click();
+    await expect(conselho.getByText('Observação apagada.')).toBeVisible();
+    await conselho.keyboard.press('Escape');
+
+    // Aba Quadrantes do Conselho: só leitura, ainda vazia
+    await conselho.getByRole('tab', { name: 'Quadrantes' }).click();
+    await expect(
+      conselho.getByText('A paróquia ainda não anexou quadrantes a este encontro.'),
+    ).toBeVisible();
+    await contextoConselho.close();
+
+    await page.reload();
+    await expect(page.getByText(textoEquipe)).toHaveCount(0);
+    await expect(page.getByTitle(/observaç/)).toHaveCount(0);
 
     // Outra paróquia não enxerga nem que a montagem existe (R7)
     const contextoOutra = await browser.newContext();

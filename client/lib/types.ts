@@ -305,6 +305,11 @@ export interface ObservacaoConselho {
   texto: string;
   createdAt: string;
   usuario: { nome: string | null };
+  // Observação sobre uma equipe; vazio = sobre a montagem inteira.
+  equipeId?: string | null;
+  equipe?: { id: string; nome: string; slug: string } | null;
+  // Só na visão do Conselho: foi quem está logado que escreveu (pode apagar).
+  minha?: boolean;
 }
 
 export interface LogAtividadeItem {
