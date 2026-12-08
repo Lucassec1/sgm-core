@@ -7,6 +7,7 @@ import { Trilha } from '@/components/conselho/trilha';
 import { MontagemStatusBadge } from '@/components/montagem/montagem-status-badge';
 import { PageHeader } from '@/components/page-header';
 import { useConselhoMontagens, useParoquias } from '@/lib/hooks/use-conselho';
+import { formatarDataEncontro } from '@/lib/datas';
 import { romano } from '@/lib/utils';
 
 // Página de uma paróquia no Conselho: encontros (do mais recente pro mais antigo) e o acesso.
@@ -50,7 +51,7 @@ export default function ConselhoParoquiaPage({ params }: { params: Promise<{ id:
                       {romano(montagem.numeroEncontro)} Encontro
                     </span>
                     <span className="flex items-center gap-3 text-xs text-muted-foreground">
-                      {new Date(montagem.data).toLocaleDateString('pt-BR')}
+                      {formatarDataEncontro(montagem.data)}
                       <MontagemStatusBadge status={montagem.status} />
                     </span>
                   </Link>

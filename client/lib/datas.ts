@@ -24,3 +24,9 @@ export function ultimaMovimentacao(iso: string | null, agora: Date = new Date())
   if (dias <= 0) return 'última movimentação hoje';
   return dias === 1 ? 'última movimentação há 1 dia' : `última movimentação há ${dias} dias`;
 }
+
+// A data do encontro é de calendário (gravada à meia-noite UTC): formatar em UTC evita que no
+// Ceará (UTC-3) "20/02" apareça como "19/02".
+export function formatarDataEncontro(iso: string): string {
+  return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+}

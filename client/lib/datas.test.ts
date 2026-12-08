@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasAteEncontro, ultimaMovimentacao } from './datas';
+import { diasAteEncontro, formatarDataEncontro, ultimaMovimentacao } from './datas';
 
 const HOJE = new Date('2026-12-08T15:00:00');
 
@@ -33,5 +33,19 @@ describe('ultimaMovimentacao', () => {
   });
   it('há N dias', () => {
     expect(ultimaMovimentacao('2026-12-01T20:00:00', HOJE)).toBe('última movimentação há 7 dias');
+  });
+});
+
+// Montagem.data é gravada como data de calendário à meia-noite UTC (new Date('2027-02-20')).
+// No Ceará (UTC-3) isso é 21h do dia anterior — a data e a contagem não podem escorregar.
+describe('data do encontro gravada à meia-noite UTC', () => {
+  it('formatarDataEncontro mostra o dia gravado, em qualquer fuso', () => {
+    expect(formatarDataEncontro('2027-02-20T00:00:00.000Z')).toBe('20/02/2027');
+  });
+
+  it('diasAteEncontro diz "é hoje" no dia do encontro', () => {
+    expect(diasAteEncontro('2027-02-20T00:00:00.000Z', new Date('2027-02-20T10:00:00'))).toBe(
+      'é hoje',
+    );
   });
 });

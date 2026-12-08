@@ -40,6 +40,8 @@ export function useCriarObservacao(montagemId: string) {
       queryClient.invalidateQueries({
         queryKey: ['conselho', 'montagens', montagemId, 'observacoes'],
       });
+      // A Visão geral mostra quantas observações cada encontro tem.
+      queryClient.invalidateQueries({ queryKey: ['conselho', 'visao-geral'] });
     },
   });
 }
@@ -53,6 +55,8 @@ export function useApagarObservacao(montagemId: string) {
       queryClient.invalidateQueries({
         queryKey: ['conselho', 'montagens', montagemId, 'observacoes'],
       });
+      // A Visão geral mostra quantas observações cada encontro tem.
+      queryClient.invalidateQueries({ queryKey: ['conselho', 'visao-geral'] });
     },
   });
 }
@@ -77,7 +81,11 @@ export function useCriarParoquia() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { nome: string; email: string }) => apiClient.createParoquia(data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['paroquias'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['paroquias'] });
+      // Paróquia nova entra em "Sem encontro em andamento" na Visão geral.
+      queryClient.invalidateQueries({ queryKey: ['conselho', 'visao-geral'] });
+    },
   });
 }
 

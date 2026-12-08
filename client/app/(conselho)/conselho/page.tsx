@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CardEncontroAndamento } from '@/components/conselho/card-encontro-andamento';
 import { PageHeader } from '@/components/page-header';
 import { useConselhoVisaoGeral } from '@/lib/hooks/use-conselho';
+import { formatarDataEncontro } from '@/lib/datas';
 import { romano } from '@/lib/utils';
 
 // Início do Conselho (R8): como estão os encontros agora, de todas as paróquias. Só o andamento —
@@ -72,7 +73,7 @@ export default function ConselhoVisaoGeralPage() {
                         {montagem.paroquia.nome} · {romano(montagem.numeroEncontro)} Encontro
                       </span>
                       <span className="text-muted-foreground">
-                        {new Date(montagem.data).toLocaleDateString('pt-BR')}
+                        {formatarDataEncontro(montagem.data)}
                       </span>
                     </Link>
                   </li>

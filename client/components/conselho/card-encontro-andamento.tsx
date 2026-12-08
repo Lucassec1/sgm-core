@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { MetaLista } from '@/components/page-header';
 import type { EncontroAndamento } from '@/lib/api/conselho';
-import { diasAteEncontro, ultimaMovimentacao } from '@/lib/datas';
+import { diasAteEncontro, formatarDataEncontro, ultimaMovimentacao } from '@/lib/datas';
 import { romano } from '@/lib/utils';
 
 // Um encontro em andamento na Visão geral do Conselho: só o andamento, sem destaque de alerta.
@@ -20,8 +20,7 @@ export function CardEncontroAndamento({ encontro }: { encontro: EncontroAndament
           <div className="min-w-0 space-y-0.5">
             <h2 className="truncate text-base font-bold">{encontro.paroquia.nome}</h2>
             <p className="text-sm text-muted-foreground">
-              {romano(encontro.numeroEncontro)} Encontro ·{' '}
-              {new Date(encontro.data).toLocaleDateString('pt-BR')} ·{' '}
+              {romano(encontro.numeroEncontro)} Encontro · {formatarDataEncontro(encontro.data)} ·{' '}
               {diasAteEncontro(encontro.data)}
             </p>
           </div>

@@ -11,6 +11,7 @@ vi.mock('../api-client', () => ({
     conselhoCriarObservacao: vi.fn(),
     conselhoApagarObservacao: vi.fn(),
     conselhoListQuadrantes: vi.fn(),
+    createParoquia: vi.fn(),
     listParoquias: vi.fn(),
   },
 }));
@@ -23,6 +24,7 @@ import {
   useCriarObservacao,
   useApagarObservacao,
   useConselhoQuadrantes,
+  useCriarParoquia,
   useParoquias,
 } from './use-conselho';
 
@@ -116,6 +118,8 @@ describe('useCriarObservacao', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['conselho', 'montagens', 'm1', 'observacoes'],
     });
+    // a contagem de observações aparece na Visão geral
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['conselho', 'visao-geral'] });
   });
 });
 
@@ -135,6 +139,7 @@ describe('useApagarObservacao', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['conselho', 'montagens', 'm1', 'observacoes'],
     });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['conselho', 'visao-geral'] });
   });
 });
 
@@ -166,5 +171,22 @@ describe('useParoquias', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([{ id: 'p1' }]);
+  });
+});
+
+describe('useCriarParoquia', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('invalida a lista de paróquias e a Visão geral (paróquia nova entra em "sem encontro")', async () => {
+    (apiClient.createParoquia as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'p9' });
+    const { Wrapper, queryClient } = wrapper();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useCriarParoquia(), { wrapper: Wrapper });
+    result.current.mutate({ nome: 'Nova', email: 'nova@x.com' });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['paroquias'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['conselho', 'visao-geral'] });
   });
 });

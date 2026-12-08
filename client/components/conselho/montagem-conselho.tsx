@@ -12,6 +12,7 @@ import { Trilha } from '@/components/conselho/trilha';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { formatarDataEncontro } from '@/lib/datas';
 import { resumoEquipe } from '@/lib/montagem';
 import type { Alocacao, VagaMontagem } from '@/lib/types';
 import { MetaLista, PageHeader } from '@/components/page-header';
@@ -66,9 +67,7 @@ export function MontagemConselho({ id }: { id: string }) {
         <PageHeader
           title={`${romano(montagem.numeroEncontro)} Encontro`}
           description={
-            <MetaLista
-              itens={[new Date(montagem.data).toLocaleDateString('pt-BR'), montagem.padroeiro]}
-            />
+            <MetaLista itens={[formatarDataEncontro(montagem.data), montagem.padroeiro]} />
           }
         />
       </div>
