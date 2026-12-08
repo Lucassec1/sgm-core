@@ -33,7 +33,11 @@ test.describe('Conselho e paróquia', () => {
     const contextoConselho = await browser.newContext();
     const conselho = await contextoConselho.newPage();
     await login(conselho, 'conselho');
-    await conselho.goto(`/conselho/montagem/${id}`);
+    // Cai na Visão geral, com o encontro da paroquia2 em andamento; abre pelo card
+    await expect(conselho.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+    await expect(conselho.getByText('Paróquia E2E 2').first()).toBeVisible();
+    await conselho.locator(`a[href="/conselho/montagem/${id}"]`).click();
+    await expect(conselho.getByRole('heading', { name: 'I Encontro' })).toBeVisible();
     const texto = 'Rever a coordenação da Cozinha';
     await conselho.getByPlaceholder(/Deixar uma observação/).fill(texto);
     await conselho.getByRole('button', { name: 'Enviar observação' }).click();
@@ -76,6 +80,13 @@ test.describe('Conselho e paróquia', () => {
     await expect(
       conselho.getByText('A paróquia ainda não anexou quadrantes a este encontro.'),
     ).toBeVisible();
+    // A trilha volta pra página da paróquia, com o encontro listado
+    await conselho
+      .getByRole('navigation', { name: 'Caminho' })
+      .getByRole('link', { name: 'Paróquia E2E 2' })
+      .click();
+    await expect(conselho.getByRole('heading', { name: 'Paróquia E2E 2' })).toBeVisible();
+    await expect(conselho.locator(`a[href="/conselho/montagem/${id}"]`)).toBeVisible();
     await contextoConselho.close();
 
     await page.reload();
@@ -100,14 +111,17 @@ test.describe('Conselho e paróquia', () => {
     const nome = `Paróquia Primeiro Acesso ${sufixo}`;
     const email = `paroquia-${sufixo}@e2e.test`;
     await login(page, 'conselho');
+    await page.goto('/conselho/paroquias');
     await page.getByRole('button', { name: 'Nova paróquia' }).click();
     await page.getByLabel('Nome').fill(nome);
     await page.getByLabel('E-mail da paróquia').fill(email);
     await page.getByRole('button', { name: 'Cadastrar' }).click();
 
-    const card = page.getByRole('group', { name: nome });
-    await expect(card.getByText(email)).toBeVisible();
-    await expect(card.getByText('Aguardando primeiro acesso')).toBeVisible();
+    const linha = page.getByRole('group', { name: nome });
+    await expect(linha.getByText('Aguardando primeiro acesso')).toBeVisible();
+    // O e-mail e as ações de conta ficam no bloco Acesso da página da paróquia
+    await linha.getByRole('link', { name: nome }).click();
+    await expect(page.getByText(email)).toBeVisible();
 
     // A paróquia entra só com o e-mail: sem senha ainda, o sistema avisa que mandou o link
     const contexto = await browser.newContext();
