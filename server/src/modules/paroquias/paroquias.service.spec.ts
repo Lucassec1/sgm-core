@@ -37,11 +37,13 @@ describe('ParoquiasService', () => {
           id: 'p1',
           nome: 'Paróquia X',
           usuarios: [{ id: 'u1', login: 'x@gmail.com', ativo: true, senhaHash: null }],
+          montagens: [],
         },
         {
           id: 'p2',
           nome: 'Paróquia Y',
           usuarios: [{ id: 'u2', login: 'y@gmail.com', ativo: true, senhaHash: 'hash' }],
+          montagens: [{ id: 'm4', numeroEncontro: 4 }],
         },
       ]);
 
@@ -54,6 +56,7 @@ describe('ParoquiasService', () => {
           usuarios: [
             { id: 'u1', login: 'x@gmail.com', ativo: true, aguardandoPrimeiroAcesso: true },
           ],
+          encontroEmAndamento: null,
         },
         {
           id: 'p2',
@@ -61,9 +64,21 @@ describe('ParoquiasService', () => {
           usuarios: [
             { id: 'u2', login: 'y@gmail.com', ativo: true, aguardandoPrimeiroAcesso: false },
           ],
+          encontroEmAndamento: { id: 'm4', numeroEncontro: 4 },
         },
       ]);
       expect(JSON.stringify(resultado)).not.toContain('hash');
+    });
+
+    it('busca só a montagem em andamento de cada paróquia', async () => {
+      prisma.paroquia.findMany.mockResolvedValue([]);
+      await service.findAll();
+      const [args] = prisma.paroquia.findMany.mock.calls[0];
+      expect(args.include.montagens).toEqual({
+        where: { status: 'EM_ANDAMENTO' },
+        select: { id: true, numeroEncontro: true },
+        take: 1,
+      });
     });
   });
 

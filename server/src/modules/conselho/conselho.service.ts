@@ -4,6 +4,7 @@ import { LogAtividadeService } from '../montagem/log-atividade.service';
 import { QuadrantesService } from '../montagem/quadrantes.service';
 import { QueryConselhoMontagensDto } from './dto/query-conselho-montagens.dto';
 import { CreateObservacaoDto } from './dto/create-observacao.dto';
+import { resumirMontagem } from './resumo-visao-geral';
 
 // Leitura cross-paróquia de Montagem pro Conselho (R8: "acesso somente leitura... visualizar a
 // montagem em andamento em tempo real e as montagens finalizadas de qualquer paróquia... não
@@ -68,6 +69,59 @@ export class ConselhoService {
       throw new NotFoundException(`Montagem ${id} não encontrada`);
     }
     return montagem;
+  }
+
+  // Visão geral (início do Conselho): o andamento de cada encontro em andamento, as paróquias sem
+  // encontro e os últimos finalizados. Das alocações só sai o status — nada de ficha (R8).
+  async visaoGeral() {
+    const [andamento, finalizadas, paroquias] = await Promise.all([
+      this.prisma.montagem.findMany({
+        where: { status: 'EM_ANDAMENTO' },
+        orderBy: { data: 'asc' },
+        include: {
+          paroquia: { select: { id: true, nome: true } },
+          vagas: {
+            select: {
+              quantidadeCasais: true,
+              quantidadeRapazes: true,
+              quantidadeMocas: true,
+              quantidadeJovens: true,
+              equipe: { select: { ehCirculos: true } },
+              alocacoes: { select: { status: true } },
+            },
+          },
+          logs: { select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+          _count: { select: { observacoes: true } },
+        },
+      }),
+      this.prisma.montagem.findMany({
+        where: { status: 'FINALIZADA' },
+        orderBy: { data: 'desc' },
+        take: 20,
+        select: {
+          id: true,
+          numeroEncontro: true,
+          data: true,
+          paroquia: { select: { id: true, nome: true } },
+        },
+      }),
+      this.prisma.paroquia.findMany({ orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
+    ]);
+
+    const comEncontro = new Set(andamento.map((m) => m.paroquia.id));
+    return {
+      emAndamento: andamento.map((m) => ({
+        id: m.id,
+        numeroEncontro: m.numeroEncontro,
+        data: m.data,
+        paroquia: m.paroquia,
+        ...resumirMontagem(m.vagas),
+        ultimaMovimentacao: m.logs[0]?.createdAt ?? null,
+        observacoes: m._count.observacoes,
+      })),
+      semEncontro: paroquias.filter((p) => !comEncontro.has(p.id)),
+      finalizadas,
+    };
   }
 
   // `minha` diz ao client em quais mostrar "Apagar" — só quem escreveu apaga.

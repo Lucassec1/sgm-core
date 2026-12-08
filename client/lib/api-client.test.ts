@@ -331,6 +331,11 @@ describe('apiClient', () => {
         { method: 'GET', path: '/conselho/montagens/m1' },
       ],
       [
+        'conselhoVisaoGeral',
+        () => apiClient.conselhoVisaoGeral(),
+        { method: 'GET', path: '/conselho/visao-geral' },
+      ],
+      [
         'conselhoListObservacoes',
         () => apiClient.conselhoListObservacoes('m1'),
         { method: 'GET', path: '/conselho/montagens/m1/observacoes' },

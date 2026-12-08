@@ -11,6 +11,32 @@ export interface ParoquiaComConta {
   id: string;
   nome: string;
   usuarios: { id: string; login: string; ativo: boolean; aguardandoPrimeiroAcesso: boolean }[];
+  encontroEmAndamento?: { id: string; numeroEncontro: number } | null;
+}
+
+// Visão geral do Conselho: andamento de cada encontro em andamento (só contagens — R8).
+export interface EncontroAndamento {
+  id: string;
+  numeroEncontro: number;
+  data: string;
+  paroquia: { id: string; nome: string };
+  totalVagas: number;
+  aceitas: number;
+  ocupadas: number;
+  circulosFechados: boolean;
+  ultimaMovimentacao: string | null;
+  observacoes: number;
+}
+
+export interface VisaoGeralConselho {
+  emAndamento: EncontroAndamento[];
+  semEncontro: { id: string; nome: string }[];
+  finalizadas: {
+    id: string;
+    numeroEncontro: number;
+    data: string;
+    paroquia: { id: string; nome: string };
+  }[];
 }
 
 export type FaseImplantacao = 'SEMENTEIRA' | 'IMPLANTACAO' | 'ACOMPANHAMENTO' | 'ENCERRADA';
@@ -99,6 +125,10 @@ export const conselhoApi = {
         vagas: (VagaMontagem & { alocacoes: Alocacao[] })[];
       }
     >(`/conselho/montagens/${id}`);
+  },
+
+  conselhoVisaoGeral() {
+    return request<VisaoGeralConselho>('/conselho/visao-geral');
   },
 
   conselhoListObservacoes(montagemId: string) {
