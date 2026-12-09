@@ -1,3 +1,4 @@
+import { StickyNote } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
@@ -13,10 +14,13 @@ import { cn } from '@/lib/utils';
 export function EquipeCard({
   vagas,
   alocacoes,
+  totalObservacoes = 0,
   onClick,
 }: {
   vagas: VagaMontagem[];
   alocacoes: Alocacao[];
+  // Observações do Conselho sobre esta equipe (R8) — a paróquia só lê, no drawer da equipe.
+  totalObservacoes?: number;
   onClick?: () => void;
 }) {
   const equipe = vagas[0]?.equipe;
@@ -49,11 +53,26 @@ export function EquipeCard({
             <EquipeIcon slug={equipe.slug} nome={equipe.nome} size={24} />
             <CardTitle className="text-sm font-semibold leading-tight">{equipe.nome}</CardTitle>
           </div>
-          {equipe.ehCirculos && !fechada && (
-            <Badge variant="outline" className="shrink-0 text-xs">
-              1ª a convidar
-            </Badge>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {totalObservacoes > 0 && (
+              <span
+                className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground"
+                title={
+                  totalObservacoes === 1
+                    ? '1 observação do Conselho'
+                    : `${totalObservacoes} observações do Conselho`
+                }
+              >
+                <StickyNote className="h-3.5 w-3.5" aria-hidden />
+                {totalObservacoes}
+              </span>
+            )}
+            {equipe.ehCirculos && !fechada && (
+              <Badge variant="outline" className="text-xs">
+                1ª a convidar
+              </Badge>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-2">

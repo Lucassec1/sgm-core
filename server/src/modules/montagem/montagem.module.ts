@@ -37,6 +37,7 @@ import { QuadrantesService } from './quadrantes.service';
     AlocacoesService,
     ListaSubstituicaoService,
     LogAtividadeService,
+    QuadrantesService,
   ],
 })
 export class MontagemModule {}

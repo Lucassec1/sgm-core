@@ -173,6 +173,22 @@ Colunas: `tipo,nome,email,endereco,nascimento (dd/mm),telefone,servico_xvii_pscj
 ordem das linhas. Pula nome que já existe na paróquia e grava tudo numa transação; o serviço da
 planilha vira "serviço em outra paróquia" na ficha. **Nunca** use o `prisma:seed` em produção.
 
+### Paróquia de teste (São Carlo Acutis)
+
+Conta pra quem quiser experimentar o sistema em produção sem rodar nada local (03/12/2026). Cria a
+"Paróquia São Carlo Acutis" com 232 jovens e 60 casais (todos com nomes diferentes), os encontros
+I a III finalizados com o histórico de quem serviu onde, e a montagem do IV em andamento com 43
+pessoas. De dentro de `/server`, com a `DATABASE_URL` de produção:
+
+```bash
+SEED_TESTE_LOGIN=teste.acutis@example.com SEED_TESTE_SENHA='...' npm run prisma:seed:paroquia-teste
+```
+
+Só mexe nessa paróquia e nessa conta. Se ela já tiver dados, o script recusa — `-- --recriar` apaga
+os dados dela e gera tudo de novo (útil pra limpar o que o pessoal testou). Login com
+`@example.com` de propósito: "esqueci a senha" não manda e-mail pra ninguém. A paróquia aparece na
+lista do Conselho como qualquer outra.
+
 ## 7. Limites do plano gratuito — o que confirmar nos painéis
 
 Esses itens dependem do plano contratado e mudam com o tempo; **confira nos painéis** em vez de confiar

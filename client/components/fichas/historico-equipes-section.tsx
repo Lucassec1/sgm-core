@@ -6,6 +6,7 @@ import { useHistoricoEquipesCasal } from '@/lib/hooks/use-fichas-casais';
 import type { HistoricoEquipeItem } from '@/lib/types';
 import { MetaLista } from '@/components/page-header';
 import { ServicosExternosSection } from './servicos-externos-section';
+import { formatarDataEncontro } from '@/lib/datas';
 
 // Histórico de equipes servidas + avaliação (docs/requisitos.md, 2.1) — um registro por
 // Alocacao (por equipe/encontro que a pessoa serviu). Avaliação aqui é só pode
@@ -43,7 +44,7 @@ export function HistoricoEquipesLista({
                   className="text-xs text-muted-foreground"
                   itens={[
                     item.vagaMontagem.cargo.nome,
-                    `${item.vagaMontagem.montagem.numeroEncontro}º Encontro (${new Date(item.vagaMontagem.montagem.data).toLocaleDateString('pt-BR')})`,
+                    `${item.vagaMontagem.montagem.numeroEncontro}º Encontro (${formatarDataEncontro(item.vagaMontagem.montagem.data)})`,
                     // Implantação: serviço num encontro de outra paróquia.
                     item.outraParoquia && item.vagaMontagem.montagem.paroquia?.nome,
                   ]}

@@ -9,6 +9,9 @@ vi.mock('../api-client', () => ({
     conselhoGetMontagem: vi.fn(),
     conselhoListObservacoes: vi.fn(),
     conselhoCriarObservacao: vi.fn(),
+    conselhoApagarObservacao: vi.fn(),
+    conselhoListQuadrantes: vi.fn(),
+    createParoquia: vi.fn(),
     listParoquias: vi.fn(),
   },
 }));
@@ -19,6 +22,9 @@ import {
   useConselhoMontagem,
   useConselhoObservacoes,
   useCriarObservacao,
+  useApagarObservacao,
+  useConselhoQuadrantes,
+  useCriarParoquia,
   useParoquias,
 } from './use-conselho';
 
@@ -102,13 +108,55 @@ describe('useCriarObservacao', () => {
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
     const { result } = renderHook(() => useCriarObservacao('m1'), { wrapper: Wrapper });
-    result.current.mutate('texto da observação');
+    result.current.mutate({ texto: 'texto da observação', equipeId: 'eq-1' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.conselhoCriarObservacao).toHaveBeenCalledWith('m1', 'texto da observação');
+    expect(apiClient.conselhoCriarObservacao).toHaveBeenCalledWith('m1', {
+      texto: 'texto da observação',
+      equipeId: 'eq-1',
+    });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['conselho', 'montagens', 'm1', 'observacoes'],
     });
+    // a contagem de observações aparece na Visão geral
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['conselho', 'visao-geral'] });
+  });
+});
+
+describe('useApagarObservacao', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('apaga a observação e invalida a lista dessa montagem', async () => {
+    (apiClient.conselhoApagarObservacao as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+    const { Wrapper, queryClient } = wrapper();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useApagarObservacao('m1'), { wrapper: Wrapper });
+    result.current.mutate('o1');
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.conselhoApagarObservacao).toHaveBeenCalledWith('m1', 'o1');
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ['conselho', 'montagens', 'm1', 'observacoes'],
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['conselho', 'visao-geral'] });
+  });
+});
+
+describe('useConselhoQuadrantes', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('busca os quadrantes da montagem pela rota do Conselho', async () => {
+    (apiClient.conselhoListQuadrantes as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 'q1' },
+    ]);
+    const { Wrapper } = wrapper();
+
+    const { result } = renderHook(() => useConselhoQuadrantes('m1'), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.conselhoListQuadrantes).toHaveBeenCalledWith('m1');
+    expect(result.current.data).toEqual([{ id: 'q1' }]);
   });
 });
 
@@ -123,5 +171,22 @@ describe('useParoquias', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual([{ id: 'p1' }]);
+  });
+});
+
+describe('useCriarParoquia', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('invalida a lista de paróquias e a Visão geral (paróquia nova entra em "sem encontro")', async () => {
+    (apiClient.createParoquia as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'p9' });
+    const { Wrapper, queryClient } = wrapper();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useCriarParoquia(), { wrapper: Wrapper });
+    result.current.mutate({ nome: 'Nova', email: 'nova@x.com' });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['paroquias'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['conselho', 'visao-geral'] });
   });
 });

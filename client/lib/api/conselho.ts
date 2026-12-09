@@ -1,10 +1,42 @@
-import type { Alocacao, Montagem, VagaMontagem } from '../types';
-import { buildQuery, request } from './request';
+import type {
+  Alocacao,
+  Montagem,
+  ObservacaoConselho,
+  QuadranteArquivo,
+  VagaMontagem,
+} from '../types';
+import { API_URL, buildQuery, request } from './request';
 
 export interface ParoquiaComConta {
   id: string;
   nome: string;
   usuarios: { id: string; login: string; ativo: boolean; aguardandoPrimeiroAcesso: boolean }[];
+  encontroEmAndamento?: { id: string; numeroEncontro: number } | null;
+}
+
+// Visão geral do Conselho: andamento de cada encontro em andamento (só contagens — R8).
+export interface EncontroAndamento {
+  id: string;
+  numeroEncontro: number;
+  data: string;
+  paroquia: { id: string; nome: string };
+  totalVagas: number;
+  aceitas: number;
+  ocupadas: number;
+  circulosFechados: boolean;
+  ultimaMovimentacao: string | null;
+  observacoes: number;
+}
+
+export interface VisaoGeralConselho {
+  emAndamento: EncontroAndamento[];
+  semEncontro: { id: string; nome: string }[];
+  finalizadas: {
+    id: string;
+    numeroEncontro: number;
+    data: string;
+    paroquia: { id: string; nome: string };
+  }[];
 }
 
 export type FaseImplantacao = 'SEMENTEIRA' | 'IMPLANTACAO' | 'ACOMPANHAMENTO' | 'ENCERRADA';
@@ -95,16 +127,34 @@ export const conselhoApi = {
     >(`/conselho/montagens/${id}`);
   },
 
-  conselhoListObservacoes(montagemId: string) {
-    return request<
-      { id: string; texto: string; createdAt: string; usuario: { nome: string | null } }[]
-    >(`/conselho/montagens/${montagemId}/observacoes`);
+  conselhoVisaoGeral() {
+    return request<VisaoGeralConselho>('/conselho/visao-geral');
   },
 
-  conselhoCriarObservacao(montagemId: string, texto: string) {
-    return request<{ id: string }>(`/conselho/montagens/${montagemId}/observacoes`, {
+  conselhoListObservacoes(montagemId: string) {
+    return request<ObservacaoConselho[]>(`/conselho/montagens/${montagemId}/observacoes`);
+  },
+
+  // Sem equipeId, a observação é sobre a montagem inteira.
+  conselhoCriarObservacao(montagemId: string, data: { texto: string; equipeId?: string }) {
+    return request<ObservacaoConselho>(`/conselho/montagens/${montagemId}/observacoes`, {
       method: 'POST',
-      body: JSON.stringify({ texto }),
+      body: JSON.stringify(data),
     });
+  },
+
+  conselhoApagarObservacao(montagemId: string, observacaoId: string) {
+    return request<void>(`/conselho/montagens/${montagemId}/observacoes/${observacaoId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Quadrantes: o Conselho só lista e baixa (R8).
+  conselhoListQuadrantes(montagemId: string) {
+    return request<QuadranteArquivo[]>(`/conselho/montagens/${montagemId}/quadrantes`);
+  },
+
+  conselhoQuadranteDownloadUrl(montagemId: string, id: string) {
+    return `${API_URL}/conselho/montagens/${montagemId}/quadrantes/${id}/download`;
   },
 };
