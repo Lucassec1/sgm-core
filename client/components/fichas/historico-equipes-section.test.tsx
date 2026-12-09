@@ -55,6 +55,11 @@ describe('HistoricoEquipesLista', () => {
     );
     expect(screen.getAllByText('Paróquia Nova')).toHaveLength(1);
   });
+
+  it('mostra a data do encontro no dia gravado (10/01), não no dia anterior pelo fuso', () => {
+    render(<HistoricoEquipesLista isLoading={false} historico={[item('a1', false)] as never} />);
+    expect(screen.getByText(/10\/01\/2027/)).toBeInTheDocument();
+  });
 });
 
 describe('ServicosExternosSection', () => {

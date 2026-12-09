@@ -25,6 +25,7 @@ import { ResumoEncontroCard } from '@/components/montagem/resumo-encontro-card';
 import type { Alocacao, ObservacaoConselho } from '@/lib/types';
 import { MontagemStatusBadge } from '@/components/montagem/montagem-status-badge';
 import { MetaLista, PageHeader } from '@/components/page-header';
+import { formatarDataEncontro } from '@/lib/datas';
 
 export default function MontagemDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -80,7 +81,7 @@ export default function MontagemDetailPage({ params }: { params: Promise<{ id: s
         description={
           <MetaLista
             itens={[
-              new Date(montagem.data).toLocaleDateString('pt-BR'),
+              formatarDataEncontro(montagem.data),
               montagem.padroeiro,
               `${montagem.numeroJovensVivenciando} jovens vivenciando`,
               montagem.anexoImplantacao &&
