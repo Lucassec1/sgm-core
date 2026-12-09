@@ -6,6 +6,7 @@ import { useMontagens } from '@/lib/hooks/use-montagens';
 import { NovaMontagemDialog } from '@/components/montagem/nova-montagem-dialog';
 import { MontagemStatusBadge } from '@/components/montagem/montagem-status-badge';
 import { MetaLista, PageHeader } from '@/components/page-header';
+import { formatarDataEncontro } from '@/lib/datas';
 
 // Só existe uma montagem ativa por vez (ver docs/ux-e-fluxos.md, "Observações fechadas") —
 // por isso a entrada do módulo é: mostra o encontro em andamento (se houver) e o histórico
@@ -37,7 +38,7 @@ export default function MontagemPage() {
             <CardContent className="text-sm text-muted-foreground">
               <MetaLista
                 itens={[
-                  new Date(emAndamento.data).toLocaleDateString('pt-BR'),
+                  formatarDataEncontro(emAndamento.data),
                   emAndamento.padroeiro,
                   `${emAndamento.numeroJovensVivenciando} jovens vivenciando`,
                 ]}
@@ -66,7 +67,7 @@ export default function MontagemPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground">
-                    {new Date(montagem.data).toLocaleDateString('pt-BR')}
+                    {formatarDataEncontro(montagem.data)}
                   </CardContent>
                 </Card>
               </Link>

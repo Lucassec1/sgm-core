@@ -13,6 +13,7 @@ import { resumoEquipe } from '@/lib/montagem';
 import { agruparVagasPorEquipe } from '@/lib/utils';
 import type { Alocacao, Equipe } from '@/lib/types';
 import type { ResumoEquipe } from '@/lib/montagem';
+import { formatarDataEncontro } from '@/lib/datas';
 
 // Abertura do Início: o encontro em andamento, não contadores. Cada equipe (ícone + nome, nunca
 // o ícone sozinho — docs/design-system.md) acende em ouro quando fecha; embaixo, o próximo passo que a montagem pede (R4 primeiro).
@@ -50,7 +51,7 @@ export function PainelEncontro({ montagemId }: { montagemId: string }) {
             <div className="text-sm text-muted-foreground">
               <MetaLista
                 itens={[
-                  new Date(montagem.data).toLocaleDateString('pt-BR'),
+                  formatarDataEncontro(montagem.data),
                   montagem.padroeiro,
                   `${montagem.numeroJovensVivenciando} jovens vivenciando`,
                 ]}
